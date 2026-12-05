@@ -30,6 +30,11 @@ user-extensible configuration model.
   actionable reason and never fabricates a value.
 - Define refresh behaviour: scheduled refresh, manual refresh, visible
   last-refresh timestamp.
+- Emit **low-quota alerts** through Notification Centre: one notification per
+  window per downward threshold crossing, re-armed only when the window rises
+  back above its threshold. Threshold is configurable per window, default 20%.
+- Persist **per-window quota history** locally and render a trend chart in the
+  popover, under a defined retention policy.
 - Deliver the project as an open-source repository: README, AGENTS.md,
   CI, gitmoji history, license, reproducible local build.
 - **Explicitly excluded from v1**: credential storage, scraping authenticated
@@ -49,6 +54,11 @@ user-extensible configuration model.
   the three initial providers with honest unavailability behaviour.
 - `menu-bar-presentation`: focus and multi rendering, icon configuration,
   click-to-open details, and the app's resident behaviour.
+- `low-quota-alerts`: threshold crossing detection, one-shot notification
+  semantics, re-arming, and behaviour when notification authorisation is
+  refused.
+- `quota-history`: local persistence of window samples, sampling rules,
+  retention, schema versioning and the trend chart.
 - `project-delivery`: open-source packaging — build, CI, documentation
   contract, license and distribution path.
 
@@ -66,6 +76,10 @@ _None — this is the initial capability set._
   first implementation slice performs no network access.
 - **Security**: no credentials, tokens or session cookies are read or stored
   in v1.
+- **Permissions**: notification authorisation is requested on first need. A
+  refusal MUST leave every other feature functional.
+- **Local storage**: quota history is written under
+  `~/Library/Application Support/Quotaful/`, bounded by a retention policy.
 - **Repository**: public on GitHub, English content, gitmoji commits,
   OpenSpec as the source of truth.
 
