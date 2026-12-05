@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+
+/// The single aggregation rule of the application.
+///
+/// The focus value is the arithmetic mean of the remaining fractions: one
+/// window, one voice. Unknown fractions are excluded from both the sum and the
+/// count, never counted as zero.
+public enum QuotaAggregation {
+    public static func meanFraction(
+        of windows: [QuotaWindow],
+        at now: Date = Date()
+    ) -> Double? {
+        let fractions = windows.compactMap { $0.knownFraction(at: now) }
+        guard !fractions.isEmpty else { return nil }
+        return fractions.reduce(0, +) / Double(fractions.count)
+    }
+
+    public static func meanFraction(
+        ofProviders providers: [ProviderSnapshot],
+        at now: Date = Date()
+    ) -> Double? {
+        meanFraction(of: providers.flatMap(\.windows), at: now)
+    }
+}
