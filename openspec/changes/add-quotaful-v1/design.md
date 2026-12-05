@@ -173,6 +173,79 @@ Constraints:
 - Implementation is not complete until an end-to-end `/api/balance` call with
   the device key is verified against the live service.
 
+## Architecture
+
+### Shape
+
+One SwiftPM executable target, SwiftUI `MenuBarExtra`, macOS 13+, no
+third-party package. Layers, from the outside in:
+
+- **Presentation** — status label (focus / text / multi), popover, localisation.
+- **Store** — single-flight refresh, last-good snapshots, notices.
+- **Providers** — `QuotaProviding` adapters, registry, ambient credential readers.
+- **Domain** — quota model, fraction computation, focus aggregation.
+- **Persistence** — configuration, history, alert state.
+
+### Runtime flow
+
+1. Configuration is decoded and passed to the registry, which builds one
+   adapter per enabled provider.
+2. A refresh runs one task group over all enabled adapters; each adapter
+   resolves its credential, calls its fixed endpoint and maps the payload to
+   windows.
+3. The store publishes a complete snapshot set, retains last-good snapshots on
+   failure and raises notices.
+4. The domain computes each fraction and the focus aggregate.
+5. Presentation renders the status item and, on demand, the popover.
+6. Successful samples feed the history store; fraction transitions feed the
+   alert engine.
+
+### Concurrency
+
+`AppStore` is `@MainActor`; the refresh is single-flight. Adapters are
+`Sendable` and `async`, and run in a task group. No adapter touches UI state.
+The Swift 5 language mode is pinned at the target level; migrating to Swift 6
+mode is a separate change.
+
+### Files owned by the application
+
+| Path | Content |
+|---|---|
+| `~/Library/Application Support/Quotaful/config.json` | user configuration |
+| `~/Library/Application Support/Quotaful/history/YYYY-MM-DD.jsonl` | samples |
+| `~/Library/Application Support/Quotaful/alert-state.json` | armed/disarmed state |
+
+## Alternatives considered
+
+| Decision | Alternative | Why rejected |
+|---|---|---|
+| SwiftUI `MenuBarExtra` | Tauri, Electron | Bundle size and tray fidelity; a gauge does not justify a web runtime |
+| One status item | N `MenuBarExtra` scenes | N timers and N popovers; chips in one label cover the requirement |
+| JSONL history | SQLite | Adds a system-library target for a workload that is append-only and small |
+| OAuth usage endpoint (Claude) | local JSONL transcripts | Transcripts give token counts, not the plan window |
+| Gemini CLI quota endpoint | AI Studio API key | No public AI Studio usage endpoint exists |
+| Mean of fractions | limit-weighted total | Weights are not comparable across units |
+| Ambient credentials | stored keys | Storage is what we refuse; reading an existing session is disclosed |
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Claude usage endpoint is undocumented and rate-limited | Silent breakage, 429 bursts | Fixed 60 s floor, `Retry-After`, last-good snapshot, actionable reason |
+| Ollama device-key scheme comes from client source | Silent breakage | API key fallback, end-to-end verification gate, README disclosure |
+| Gemini project cannot be resolved | Google provider unusable | Actionable reason naming `GOOGLE_CLOUD_PROJECT` |
+| OpenSSH key parsing is ours | Signing bugs | Unit tests against a generated key; encrypted key refused explicitly |
+| Menu bar overflow with many slots | Unreadable chips | Bounded chip content; multi mode is opt-in |
+| Notification authorisation refused | No alerts | Feature inert, visible state, everything else works |
+| No notarisation | Gatekeeper friction on manual install | Homebrew strips quarantine; documented manual step |
+| Swift 5 mode hides concurrency bugs | Data races | Single-flight, `@MainActor` state, adapters without shared state |
+
+## Migration
+
+No prior version and no stored data exist. The configuration, history and alert
+state are all created on first launch; no migration path is required.
+
+
 
 
 
