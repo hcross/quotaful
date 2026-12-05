@@ -11,8 +11,8 @@ provider.
 
 ```json
 "icons": [
-  { "target": "provider", "id": "claude-teams" },
-  { "target": "provider", "id": "ollama-cloud" },
+  { "target": "provider", "provider": "claude-teams" },
+  { "target": "provider", "provider": "ollama-cloud" },
   { "target": "window", "provider": "claude-teams", "window": "weekly" }
 ]
 ```

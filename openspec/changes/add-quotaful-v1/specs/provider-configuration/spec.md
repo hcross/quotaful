@@ -1,0 +1,183 @@
+## ADDED Requirements
+
+### Requirement: Configuration location and lifecycle
+
+Quotaful SHALL read its configuration from
+`~/Library/Application Support/Quotaful/config.json` as UTF-8 JSON. It SHALL
+create that file with default content when it is absent, and MUST NOT
+overwrite an existing file on launch.
+
+#### Scenario: First launch
+
+- **WHEN** the application launches and the configuration file does not exist
+- **THEN** the directory and file are created under `Application Support/Quotaful/` with the default content
+
+#### Scenario: Existing configuration preserved
+
+- **WHEN** the application launches and a readable file already exists
+- **THEN** the file is left untouched and its content is applied
+
+### Requirement: Lenient decoding and defaults
+
+Every top-level field and every provider field except `id` and `kind` SHALL be
+optional. Absent fields SHALL take documented defaults: `displayMode: "focus"`,
+`refreshIntervalSeconds: 300`, `enabled: true`, `acquisition.type: "api"`,
+`alertThreshold: 0.20`.
+
+#### Scenario: Minimal provider entry
+
+- **WHEN** a provider entry declares only `id` and `kind`
+- **THEN** it is accepted with `enabled: true`, `acquisition.type: "api"` and the default threshold
+
+#### Scenario: Empty file object
+
+- **WHEN** the file contains `{}`
+- **THEN** the application runs with the documented defaults
+
+### Requirement: Unknown keys tolerated
+
+Unknown JSON keys SHALL be ignored rather than rejected.
+
+#### Scenario: Forward compatibility
+
+- **WHEN** the file declares a key this build does not know
+- **THEN** the key is ignored and the remaining configuration is applied
+
+### Requirement: Provider identity and kind validation
+
+Each provider SHALL declare a non-empty `id`, unique within the file, and a
+`kind` registered by the application. A duplicate `id`, an empty `id` or an
+unknown `kind` SHALL fail decoding with an error naming the JSON path.
+
+#### Scenario: Duplicate identifier
+
+- **WHEN** two entries declare `id: "claude-teams"`
+- **THEN** decoding fails and the error names the second entry's path
+
+#### Scenario: Unknown kind
+
+- **WHEN** an entry declares `kind: "acme"`
+- **THEN** decoding fails and the error names `providers[n].kind`
+
+### Requirement: Display mode
+
+`displayMode` SHALL be one of `focus`, `text` or `multi`. Any other value SHALL
+fail decoding.
+
+#### Scenario: Invalid mode
+
+- **WHEN** the file declares `displayMode: "grid"`
+- **THEN** decoding fails and the error names the field
+
+### Requirement: Icon slots
+
+The `icons` array SHALL define the multi-mode menu bar order. Each slot SHALL
+target either a provider or one window of a provider.
+
+- A slot referencing an unknown provider SHALL fail decoding, naming the slot
+  index.
+- A slot referencing a provider that is disabled SHALL fail decoding, naming
+  the slot index.
+- A slot referencing a window the provider does not currently report SHALL
+  render an explicit unknown marker, because windows are runtime data.
+
+#### Scenario: Order preserved
+
+- **WHEN** `icons` declares Claude then Ollama
+- **THEN** the menu bar renders Claude's chip before Ollama's
+
+#### Scenario: Unknown provider reference
+
+- **WHEN** a slot targets `provider: "missing"`
+- **THEN** decoding fails and the error names `icons[n].provider`
+
+#### Scenario: Window not currently reported
+
+- **WHEN** a slot targets window `weekly` and the provider reports no weekly window at this refresh
+- **THEN** the slot renders an unknown marker and stays in place
+
+### Requirement: Refresh cadence
+
+`refreshIntervalSeconds` SHALL be an integer. Values below `30` SHALL be
+clamped to `30`. A non-integer value SHALL fail decoding.
+
+#### Scenario: Aggressive interval clamped
+
+- **WHEN** the file declares `refreshIntervalSeconds: 5`
+- **THEN** the scheduler refreshes no more often than every 30 seconds
+
+#### Scenario: Invalid type
+
+- **WHEN** the file declares `refreshIntervalSeconds: "often"`
+- **THEN** decoding fails and the error names the field
+
+### Requirement: Alert threshold
+
+Each provider SHALL accept `alertThreshold` in the closed range `[0, 1]`,
+defaulting to `0.20` and applying to all of its windows. A manual window entry
+MAY override it with its own `alertThreshold`. A value outside the range SHALL
+fail decoding.
+
+#### Scenario: Provider-level threshold
+
+- **WHEN** a provider declares `alertThreshold: 0.10`
+- **THEN** every window of that provider alerts below 10% remaining
+
+#### Scenario: Out of range
+
+- **WHEN** a provider declares `alertThreshold: 1.5`
+- **THEN** decoding fails and the error names the field
+
+### Requirement: No credentials in configuration
+
+The configuration MUST NOT be a credential store. No field SHALL be interpreted
+as a token, API key or password, and credential-shaped unknown keys SHALL be
+ignored.
+
+#### Scenario: Credential-shaped key ignored
+
+- **WHEN** the file contains `"apiKey": "…"`
+- **THEN** the value is ignored, never read, logged or used
+
+### Requirement: Error reporting and degraded operation
+
+When the file cannot be decoded, the application SHALL keep running on the last
+valid configuration, or on the documented defaults at first launch, and SHALL
+surface the decoding error with its JSON path in the popover.
+
+#### Scenario: Malformed JSON
+
+- **WHEN** the file contains invalid JSON
+- **THEN** the application keeps running, the previous configuration stays active, and the popover shows the error
+
+### Requirement: Reload action
+
+The popover SHALL provide a reload action that re-reads the file and applies it
+without restarting the application. Watching the file for changes is out of
+scope for v1.
+
+#### Scenario: Apply an edit
+
+- **WHEN** the user edits the file and triggers reload
+- **THEN** the new configuration is applied and the visible state reflects it
+
+### Requirement: Open configuration action
+
+The popover SHALL provide an action that creates the file when missing and
+reveals it to the user.
+
+#### Scenario: Reveal from the popover
+
+- **WHEN** the user triggers the configuration action
+- **THEN** the file exists and is revealed in the file manager or opened with its default application
+
+### Requirement: Default configuration
+
+On first launch the created file SHALL enable the three provider kinds with
+`api` acquisition and one icon slot per provider, in the order Claude Teams,
+Google AI, Ollama Cloud.
+
+#### Scenario: Default content is usable
+
+- **WHEN** the default file is created
+- **THEN** the three providers are enabled and each has one icon slot
