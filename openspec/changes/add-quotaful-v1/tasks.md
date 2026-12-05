@@ -1,40 +1,40 @@
 ## 1. Foundations
 
-- [ ] 1.1 Create the SwiftPM package, macOS 13 platform floor, `Quotaful` executable target, Swift 5 language mode
-- [ ] 1.2 Add `Resources/Info.plist` with `LSUIElement`, bundle identifier and version keys
-- [ ] 1.3 Add the `Makefile` targets `build`, `bundle`, `run`, `install`, `open-config`, `clean`
-- [ ] 1.4 Add `.gitignore`, `LICENSE` (Apache-2.0), `NOTICE` and SPDX headers to every source file
-- [ ] 1.5 Add the CI workflow: release build, tests, `openspec validate --all --strict` on `macos-latest`
-- [ ] 1.6 Add `SECURITY.md` with a private reporting channel
-- [ ] 1.7 Add `CHANGELOG.md` with the initial unreleased section
+- [x] 1.1 Create the SwiftPM package, macOS 13 platform floor, `Quotaful` executable target, Swift 5 language mode
+- [x] 1.2 Add `Resources/Info.plist` with `LSUIElement`, bundle identifier and version keys
+- [x] 1.3 Add the `Makefile` targets `build`, `bundle`, `run`, `install`, `open-config`, `clean`
+- [x] 1.4 Add `.gitignore`, `LICENSE` (Apache-2.0), `NOTICE` and SPDX headers to every source file
+- [x] 1.5 Add the CI workflow: release build, tests, `openspec validate --all --strict` on `macos-latest`
+- [x] 1.6 Add `SECURITY.md` with a private reporting channel
+- [x] 1.7 Add `CHANGELOG.md` with the initial unreleased section
 
 ## 2. Domain and configuration
 
-- [ ] 2.1 Implement `QuotaWindow`, `ProviderSnapshot` and the remaining-fraction rules, including the unknown-limit and pending-reset cases
-- [ ] 2.2 Implement the focus aggregation as the mean of known fractions, excluding unknown windows from sum and count
-- [ ] 2.3 Implement `AppConfig`, `ProviderConfig`, `ProviderKind`, `DisplayMode` and `AcquisitionStrategy` with lenient decoding and documented defaults
-- [ ] 2.4 Implement icon slots with provider and window targets, order preservation, and validation of unknown or disabled providers
-- [ ] 2.5 Implement alert-threshold resolution: window override, provider default, application default
-- [ ] 2.6 Implement `ConfigStore` at `~/Library/Application Support/Quotaful/config.json`, creation on first launch, never overwrite
+- [x] 2.1 Implement `QuotaWindow`, `ProviderSnapshot` and the remaining-fraction rules, including the unknown-limit and pending-reset cases
+- [x] 2.2 Implement the focus aggregation as the mean of known fractions, excluding unknown windows from sum and count
+- [x] 2.3 Implement `AppConfig`, `ProviderConfig`, `ProviderKind`, `DisplayMode` and `AcquisitionStrategy` with lenient decoding and documented defaults
+- [x] 2.4 Implement icon slots with provider and window targets, order preservation, and validation of unknown or disabled providers
+- [x] 2.5 Implement alert-threshold resolution: window override, provider default, application default
+- [x] 2.6 Implement `ConfigStore` at `~/Library/Application Support/Quotaful/config.json`, creation on first launch, never overwrite
 - [ ] 2.7 Surface decoding errors with their JSON path, keeping the last valid configuration
 - [ ] 2.8 Implement the reload action and the open-configuration action
-- [ ] 2.9 Write decoder tests: minimal entry, empty object, unknown keys, duplicate id, unknown kind, invalid mode, clamped interval, out-of-range threshold, malformed JSON
+- [x] 2.9 Write decoder tests: minimal entry, empty object, unknown keys, duplicate id, unknown kind, invalid mode, clamped interval, out-of-range threshold, malformed JSON
 
 ## 3. Provider adapters
 
-- [ ] 3.1 Define the `QuotaProviding` contract and the registry, including refusal of unimplemented strategies
-- [ ] 3.2 Implement the ambient credential readers: Claude OAuth file, Gemini OAuth file, `OLLAMA_API_KEY`
-- [ ] 3.3 Enforce fixed endpoint hosts and assert that no configured value can redirect an authenticated request
-- [ ] 3.4 Assert credential confidentiality: no token in logs, errors, notices or samples
-- [ ] 3.5 Implement the Claude adapter: request shape, headers, mapping of 5-hour and weekly windows, model-scoped windows, expired-token reason
-- [ ] 3.6 Implement the Google adapter: project resolution, request shape, bucket mapping, missing-project reason
-- [ ] 3.7 Implement the Ollama adapter: bearer mode, session and weekly shapes, credit shape, both response variants
-- [ ] 3.8 Implement the Ollama device-key mode: OpenSSH `openssh-key-v1` parsing, `ts` injection, `METHOD,URI` signing with CryptoKit, SSH signature blob, authorization header
-- [ ] 3.9 Refuse encrypted or non-Ed25519 device keys with an actionable reason
-- [ ] 3.10 Implement the manual acquisition path and its empty-configuration reason
-- [ ] 3.11 Implement concurrent refresh with failure isolation and last-good snapshot retention
-- [ ] 3.12 Implement rate-limit handling: 60 s Claude floor, `Retry-After`, backoff without discarding last good values
-- [ ] 3.13 Write adapter tests with recorded fixtures: mapping, malformed payload, expired token, missing credential, 429
+- [x] 3.1 Define the `QuotaProviding` contract and the registry, including refusal of unimplemented strategies
+- [x] 3.2 Implement the ambient credential readers: Claude OAuth file, Gemini OAuth file, `OLLAMA_API_KEY`
+- [x] 3.3 Enforce fixed endpoint hosts and assert that no configured value can redirect an authenticated request
+- [x] 3.4 Assert credential confidentiality: no token in logs, errors, notices or samples
+- [x] 3.5 Implement the Claude adapter: request shape, headers, mapping of 5-hour and weekly windows, model-scoped windows, expired-token reason
+- [x] 3.6 Implement the Google adapter: project resolution, request shape, bucket mapping, missing-project reason
+- [x] 3.7 Implement the Ollama adapter: bearer mode, session and weekly shapes, credit shape, both response variants
+- [x] 3.8 Implement the Ollama device-key mode: OpenSSH `openssh-key-v1` parsing, `ts` injection, `METHOD,URI` signing with CryptoKit, SSH signature blob, authorization header
+- [x] 3.9 Refuse encrypted or non-Ed25519 device keys with an actionable reason
+- [x] 3.10 Implement the manual acquisition path and its empty-configuration reason
+- [x] 3.11 Implement concurrent refresh with failure isolation and last-good snapshot retention
+- [x] 3.12 Implement rate-limit handling: 60 s Claude floor, `Retry-After`, backoff without discarding last good values
+- [x] 3.13 Write adapter tests with recorded fixtures: mapping, malformed payload, expired token, missing credential, 429
 
 ## 4. Presentation
 
@@ -87,7 +87,7 @@
 ## 8. Verification
 
 - [ ] 8.1 `swift build -c release` clean
-- [ ] 8.2 `swift run QuotafulChecks` green, covering the decoder, the model, the adapters and the alert state machine (XCTest is unavailable with Command Line Tools only)
+- [x] 8.2 `swift run QuotafulChecks` green, covering the decoder, the model, the adapters and the alert state machine (XCTest is unavailable with Command Line Tools only)
 - [ ] 8.3 `openspec validate --all --strict` green
 - [ ] 8.4 End-to-end read verified against Claude, Google and Ollama with real ambient credentials
 - [ ] 8.5 Device-key signing verified against the live `/api/balance` endpoint

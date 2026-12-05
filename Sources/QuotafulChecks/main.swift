@@ -283,6 +283,8 @@ do {
     checkNotNil(window.resetsAt, "manual window reset instant")
 }
 
+await runProviderChecks()
+
 // MARK: - Report
 
 if failures.isEmpty {
