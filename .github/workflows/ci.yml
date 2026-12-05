@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    name: Build, test and validate specs
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build (release)
+        run: swift build -c release
+
+      - name: Checks
+        run: swift run QuotafulChecks
+
+      - name: Validate OpenSpec
+        run: npx --yes @fission-ai/openspec@1.4.1 validate --all --strict --no-interactive
