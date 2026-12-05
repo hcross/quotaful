@@ -8,16 +8,27 @@ import CryptoKit
 public struct CredentialEnvironment: Sendable {
     public var homeDirectory: URL
     public var environment: [String: String]
+    /// Keychain access is explicit: the default reader returns nothing, so a
+    /// test environment never escapes to the real login keychain.
+    public var keychainReader: @Sendable (String) -> Data?
 
-    public init(homeDirectory: URL, environment: [String: String]) {
+    public init(
+        homeDirectory: URL,
+        environment: [String: String],
+        keychainReader: @escaping @Sendable (String) -> Data? = { _ in nil }
+    ) {
         self.homeDirectory = homeDirectory
         self.environment = environment
+        self.keychainReader = keychainReader
     }
 
     public static var live: CredentialEnvironment {
         CredentialEnvironment(
             homeDirectory: FileManager.default.homeDirectoryForCurrentUser,
-            environment: ProcessInfo.processInfo.environment
+            environment: ProcessInfo.processInfo.environment,
+            keychainReader: { service in
+                Credentials.keychainCredential(service: service)
+            }
         )
     }
 
@@ -64,11 +75,26 @@ public enum Credentials {
         now: Date = Date()
     ) throws -> String {
         let url = environment.claudeCredentialsURL
-        guard let data = try? Data(contentsOf: url) else {
-            throw CredentialError(
-                "Missing \(displayPath(url)). Run `claude` to sign in."
+        if let data = try? Data(contentsOf: url) {
+            return try parseClaude(data: data, source: displayPath(url), now: now)
+        }
+        // Claude Code stores the same OAuth payload in the login keychain on
+        // some installs. Read it in place, with a timeout so a locked keychain
+        // cannot block the refresh cycle.
+        if let data = environment.keychainReader("Claude Code-credentials") {
+            return try parseClaude(
+                data: data,
+                source: "the keychain item 'Claude Code-credentials'",
+                now: now
             )
         }
+        throw CredentialError(
+            "Missing \(displayPath(url)) and the keychain item 'Claude Code-credentials'. "
+                + "Run `claude` to sign in."
+        )
+    }
+
+    private static func parseClaude(data: Data, source: String, now: Date) throws -> String {
         struct File: Decodable {
             struct OAuth: Decodable {
                 let accessToken: String
@@ -82,7 +108,7 @@ public enum Credentials {
             !oauth.accessToken.isEmpty
         else {
             throw CredentialError(
-                "\(displayPath(url)) carries no Claude OAuth token. Run `claude` to sign in."
+                "\(source) carries no Claude OAuth token. Run `claude` to sign in."
             )
         }
         if let expiresAt = oauth.expiresAt {
@@ -94,6 +120,32 @@ public enum Credentials {
             }
         }
         return oauth.accessToken
+    }
+
+    /// Reads a generic password through the system `security` tool, never
+    /// through a shell. Returns `nil` on timeout, refusal or missing item.
+    static func keychainCredential(service: String, timeout: TimeInterval = 15) -> Data? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+        process.arguments = ["find-generic-password", "-s", service, "-w"]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = Pipe()
+
+        let finished = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in finished.signal() }
+        do {
+            try process.run()
+        } catch {
+            return nil
+        }
+        if finished.wait(timeout: .now() + timeout) == .timedOut {
+            process.terminate()
+            return nil
+        }
+        guard process.terminationStatus == 0 else { return nil }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        return data.isEmpty ? nil : data
     }
 
     // MARK: - Google

@@ -1,0 +1,90 @@
+// SPDX-License-Identifier: Apache-2.0
+import SwiftUI
+import QuotafulCore
+
+struct StatusLabelView: View {
+    @ObservedObject var store: AppStore
+
+    var body: some View {
+        switch store.config.displayMode {
+        case .focus:
+            focusLabel
+        case .text:
+            textLabel
+        case .multi:
+            multiLabel
+        }
+    }
+
+    private var focusLabel: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "gauge.with.dots.needle.bottom.50percent")
+            if let fraction = store.focusFraction {
+                Text(verbatim: L10n.compactPercent(fraction)).monospacedDigit()
+            }
+        }
+        .accessibilityLabel(Text(accessibilityText))
+    }
+
+    private var textLabel: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "gauge.with.dots.needle.bottom.50percent")
+            if let fraction = store.focusFraction {
+                Text(verbatim: "\(L10n.compactPercent(fraction)) \(leftSuffix)")
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityLabel(Text(accessibilityText))
+    }
+
+    @ViewBuilder
+    private var multiLabel: some View {
+        let chips = store.chips
+        if chips.isEmpty {
+            Image(systemName: "gauge.with.dots.needle.bottom.50percent")
+                .accessibilityLabel(Text(L10n.t("accessibility.noData", store.language)))
+        } else {
+            HStack(spacing: 6) {
+                ForEach(chips) { chip in
+                    HStack(spacing: 2) {
+                        Image(systemName: chip.symbol)
+                        if let fraction = chip.fraction {
+                            Text(verbatim: L10n.compactPercent(fraction)).monospacedDigit()
+                        } else {
+                            Text(verbatim: "—")
+                        }
+                    }
+                    .help(chip.name)
+                    .accessibilityLabel(Text(chipAccessibility(chip)))
+                }
+            }
+        }
+    }
+
+    private var leftSuffix: String {
+        store.language == .fr ? "restants" : "left"
+    }
+
+    private var accessibilityText: String {
+        guard let fraction = store.focusFraction else {
+            return L10n.t("accessibility.noData", store.language)
+        }
+        return L10n.format(
+            "accessibility.focus",
+            store.language,
+            L10n.compactPercent(fraction)
+        )
+    }
+
+    private func chipAccessibility(_ chip: StatusChip) -> String {
+        guard let fraction = chip.fraction else {
+            return L10n.format("accessibility.unknown", store.language, chip.name)
+        }
+        return L10n.format(
+            "accessibility.chip",
+            store.language,
+            chip.name,
+            L10n.compactPercent(fraction)
+        )
+    }
+}

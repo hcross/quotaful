@@ -16,8 +16,8 @@
 - [x] 2.4 Implement icon slots with provider and window targets, order preservation, and validation of unknown or disabled providers
 - [x] 2.5 Implement alert-threshold resolution: window override, provider default, application default
 - [x] 2.6 Implement `ConfigStore` at `~/Library/Application Support/Quotaful/config.json`, creation on first launch, never overwrite
-- [ ] 2.7 Surface decoding errors with their JSON path, keeping the last valid configuration
-- [ ] 2.8 Implement the reload action and the open-configuration action
+- [x] 2.7 Surface decoding errors with their JSON path, keeping the last valid configuration
+- [x] 2.8 Implement the reload action and the open-configuration action
 - [x] 2.9 Write decoder tests: minimal entry, empty object, unknown keys, duplicate id, unknown kind, invalid mode, clamped interval, out-of-range threshold, malformed JSON
 
 ## 3. Provider adapters
@@ -38,17 +38,17 @@
 
 ## 4. Presentation
 
-- [ ] 4.1 Implement the accessory application with a single status item, no Dock icon and no window
-- [ ] 4.2 Implement focus mode: glyph and rounded aggregate, glyph alone when unknown
-- [ ] 4.3 Implement text mode with the localised `left` suffix
-- [ ] 4.4 Implement multi mode: one chip per slot, provider mean or window fraction, unknown marker, fallback glyph
-- [ ] 4.5 Implement the popover shell: header, provider cards, footer actions, 320–400 pt width
-- [ ] 4.6 Implement provider cards: window rows, remaining/limit/unit, percentages, reset instants
-- [ ] 4.7 Implement non-blocking notices: configuration error, stale snapshot with instant, empty state
-- [ ] 4.8 Implement the colour palette for bars and percentages, never for the menu bar label
-- [ ] 4.9 Implement accessibility labels for the status item and every provider card
-- [ ] 4.10 Add the French and English String Catalog and locale-aware number and date formatting
-- [ ] 4.11 Disable the refresh action while a refresh is in flight, keeping previous values visible
+- [x] 4.1 Implement the accessory application with a single status item, no Dock icon and no window
+- [x] 4.2 Implement focus mode: glyph and rounded aggregate, glyph alone when unknown
+- [x] 4.3 Implement text mode with the localised `left` suffix
+- [x] 4.4 Implement multi mode: one chip per slot, provider mean or window fraction, unknown marker, fallback glyph
+- [x] 4.5 Implement the popover shell: header, provider cards, footer actions, 320–400 pt width
+- [x] 4.6 Implement provider cards: window rows, remaining/limit/unit, percentages, reset instants
+- [x] 4.7 Implement non-blocking notices: configuration error, stale snapshot with instant, empty state
+- [x] 4.8 Implement the colour palette for bars and percentages, never for the menu bar label
+- [x] 4.9 Implement accessibility labels for the status item and every provider card
+- [x] 4.10 Add the French and English String Catalog and locale-aware number and date formatting
+- [x] 4.11 Disable the refresh action while a refresh is in flight, keeping previous values visible
 
 ## 5. Alerts
 

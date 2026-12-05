@@ -164,8 +164,9 @@ be the only carrier of information.
 
 ### Requirement: Localisation
 
-Every user-visible string SHALL come from the String Catalog, in French and
-English. The active language SHALL follow the system language, falling back to
+Every user-visible string SHALL come from a localisation table shipped with the
+application, in French and English. String Catalogs are out of scope because
+they require Xcode, while the project builds with Command Line Tools only. The active language SHALL follow the system language, falling back to
 English. Numbers, percentages and dates SHALL use the user's locale.
 
 #### Scenario: French system

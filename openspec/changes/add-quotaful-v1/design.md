@@ -68,8 +68,10 @@ A new `low-quota-alerts` capability is part of v1.
 
 The application UI ships in French and English. The repository stays English.
 
-- Every user-visible string goes through the macOS localisation mechanism
-  (String Catalog); no string literal is rendered directly in a view.
+- Every user-visible string goes through an in-module localisation table
+  (`L10n`) offering French and English. String Catalogs are not usable here:
+  they need Xcode's `xcstringstool`, and the project builds with Command Line
+  Tools only. No string literal is rendered directly in a view.
 - The active language follows the system language, falling back to English.
 - Number, percentage and date formatting use the user's locale.
 - Provider-authored reasons returned by adapters are data, not UI copy: they

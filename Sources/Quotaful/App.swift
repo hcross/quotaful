@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-import SwiftUI
+import Foundation
 import AppKit
+import SwiftUI
 import QuotafulCore
 
 @main
@@ -14,26 +15,9 @@ struct QuotafulApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Quotaful").font(.headline)
-                Text("Never run empty.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Divider()
-                Text(store.summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Divider()
-                HStack {
-                    Spacer()
-                    Button("Quit") { NSApplication.shared.terminate(nil) }
-                }
-            }
-            .padding(14)
-            .frame(width: 320)
+            QuotaPopoverView(store: store)
         } label: {
-            Image(systemName: "gauge.with.dots.needle.bottom.50percent")
+            StatusLabelView(store: store)
         }
         .menuBarExtraStyle(.window)
     }
@@ -41,15 +25,119 @@ struct QuotafulApp: App {
 
 @MainActor
 final class AppStore: ObservableObject {
-    @Published private(set) var summary: String
+    @Published private(set) var config: AppConfig = .default
+    @Published private(set) var states: [ProviderState] = []
+    @Published private(set) var lastRefresh: Date?
+    @Published private(set) var isRefreshing = false
+    @Published private(set) var configError: String?
+    @Published private(set) var language: Language = .system()
+
+    private let coordinator = RefreshCoordinator()
+    private let transport = URLSessionTransport()
+    private var providers: [any QuotaProviding] = []
+    private var loop: Task<Void, Never>?
 
     init() {
+        load(initial: true)
+    }
+
+    // MARK: - Derived state
+
+    var focusFraction: Double? {
+        QuotaAggregation.meanFraction(of: states.flatMap(\.windows))
+    }
+
+    var hasAnyProvider: Bool {
+        !states.isEmpty
+    }
+
+    var staleStates: [ProviderState] {
+        states.filter(\.isStale)
+    }
+
+    var chips: [StatusChip] {
+        config.icons.enumerated().map { index, slot in
+            let state = states.first { $0.providerID == slot.providerID }
+            let symbol = state?.symbol ?? "questionmark"
+            let name = state?.displayName ?? slot.providerID
+            switch slot {
+            case .provider:
+                return StatusChip(
+                    id: index,
+                    symbol: symbol,
+                    name: name,
+                    fraction: state?.remainingFraction
+                )
+            case .window(_, let windowID):
+                let window = state?.windows.first { $0.id == windowID }
+                return StatusChip(
+                    id: index,
+                    symbol: symbol,
+                    name: "\(name) — \(window?.label ?? windowID)",
+                    fraction: window?.knownFraction()
+                )
+            }
+        }
+    }
+
+    // MARK: - Actions
+
+    func refresh() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        states = await coordinator.refresh(providers)
+        lastRefresh = Date()
+    }
+
+    func reloadConfig() {
+        load(initial: false)
+        Task { await refresh() }
+    }
+
+    func openConfigFile() {
+        let url = ConfigStore.ensureExists()
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
+    func quit() {
+        NSApplication.shared.terminate(nil)
+    }
+
+    // MARK: - Loading
+
+    private func load(initial: Bool) {
         do {
-            let config = try ConfigStore.loadOrCreate()
-            let enabled = config.providers.filter(\.enabled).count
-            summary = "\(enabled) provider(s) configured · mode \(config.displayMode.rawValue) · refresh \(config.refreshIntervalSeconds)s"
+            let loaded = try ConfigStore.loadOrCreate()
+            config = loaded
+            configError = nil
+            providers = ProviderRegistry.makeProviders(
+                from: loaded,
+                transport: transport,
+                environment: .live
+            )
         } catch {
-            summary = "Configuration error: \(ConfigError.wrapping(error).errorDescription ?? "unknown")"
+            let described = ConfigError.wrapping(error)
+            configError = described.errorDescription
+            if initial {
+                providers = ProviderRegistry.makeProviders(
+                    from: .default,
+                    transport: transport,
+                    environment: .live
+                )
+            }
+        }
+        startLoop()
+    }
+
+    private func startLoop() {
+        loop?.cancel()
+        let interval = TimeInterval(max(30, config.refreshIntervalSeconds))
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                await self?.refresh()
+                try? await Task.sleep(nanoseconds: UInt64(interval * 1_000_000_000))
+            }
         }
     }
 }
