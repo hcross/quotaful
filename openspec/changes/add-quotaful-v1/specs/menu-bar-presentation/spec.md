@@ -1,0 +1,190 @@
+## ADDED Requirements
+
+### Requirement: Accessory application lifecycle
+
+Quotaful SHALL run as a macOS accessory application: exactly one menu bar
+status item, no Dock icon and no main window. It SHALL stay resident while
+running and SHALL stop only through its quit action.
+
+#### Scenario: Launch
+
+- **WHEN** the application launches
+- **THEN** one status item appears, with no Dock icon and no window
+
+#### Scenario: Quit
+
+- **WHEN** the user triggers the quit action
+- **THEN** the application terminates and the status item disappears
+
+### Requirement: Focus mode rendering
+
+In `focus` display mode, the status item SHALL render one glyph followed by the
+rounded mean of remaining fractions defined by `quota-model`. When no fraction
+is known, it SHALL render the glyph alone.
+
+The label MUST fit a single status item: one glyph plus at most four characters
+(for example `32%`). It MUST NOT contain free text.
+
+#### Scenario: Value displayed
+
+- **WHEN** the aggregate remaining fraction is `0.3233`
+- **THEN** the label shows the glyph and `32%`
+
+#### Scenario: No data
+
+- **WHEN** no fraction is known
+- **THEN** the label shows the glyph alone
+
+### Requirement: Text mode rendering
+
+In `text` display mode, the status item SHALL render one glyph followed by the
+rounded aggregate and the suffix `left`, localised.
+
+#### Scenario: Explicit suffix
+
+- **WHEN** display mode is `text` and the aggregate is `0.41`
+- **THEN** the English label reads `41% left`
+
+### Requirement: Multi mode rendering
+
+In `multi` display mode, the status item SHALL render one compact chip per icon
+slot, in configuration order.
+
+- A provider slot SHALL display the mean of that provider's window fractions.
+- A window slot SHALL display that window's remaining fraction.
+- A chip with no known fraction SHALL display an explicit unknown marker.
+- When no slot is configured, the status item SHALL render a single fallback
+  glyph.
+
+#### Scenario: Order and targets
+
+- **WHEN** slots declare Claude then an Ollama window
+- **THEN** the Claude chip renders first, followed by the Ollama window chip
+
+#### Scenario: Provider slot aggregates its own windows
+
+- **WHEN** a provider reports windows at `0.80` and `0.20` and has a provider slot
+- **THEN** its chip shows `50%`
+
+#### Scenario: Unknown window slot
+
+- **WHEN** a window slot targets a window not reported at this refresh
+- **THEN** the chip shows the unknown marker and keeps its position
+
+#### Scenario: No slot configured
+
+- **WHEN** the configuration declares no icon slot
+- **THEN** the status item shows one fallback glyph
+
+### Requirement: Click opens the detail popover
+
+Clicking the status item SHALL open a popover anchored to it. The popover SHALL
+close when it loses focus.
+
+#### Scenario: Open and dismiss
+
+- **WHEN** the user clicks the status item
+- **THEN** the popover opens, and closes when focus moves elsewhere
+
+### Requirement: Popover content
+
+The popover SHALL list every enabled provider, including those without an icon
+slot. A readable provider SHALL list each of its windows with label, remaining
+amount, limit, unit, percentage, and reset instant when known. An unreadable
+provider SHALL show its unavailability reason and no quota values.
+
+The popover SHALL expose a header with the application name and its subtitle,
+and a footer with the last refresh instant, a refresh action, a configuration
+action, a reload action and a quit action.
+
+#### Scenario: Readable provider
+
+- **WHEN** a provider reports a window with `used: 38`, `limit: 100`, `unit: "%"`
+- **THEN** its card shows `62% remaining` and a quota bar
+
+#### Scenario: Unreadable provider
+
+- **WHEN** a provider cannot read its source
+- **THEN** its card shows the reason and no bar or percentage
+
+#### Scenario: Footer actions
+
+- **WHEN** the popover is open
+- **THEN** the last refresh instant and the refresh, configuration, reload and quit actions are visible
+
+### Requirement: Non-blocking status notices
+
+The popover SHALL surface configuration errors, refresh failures and the empty
+state without blocking the rest of the content.
+
+- A configuration error SHALL be shown with its JSON path.
+- A refresh failure after a previous success SHALL be shown as a notice
+  carrying the last successful snapshot instant, while the last good values
+  stay visible.
+- When no provider is enabled, the popover SHALL explain how to enable one.
+
+#### Scenario: Stale data notice
+
+- **WHEN** a provider's refresh fails after a success
+- **THEN** its last good values remain visible and a notice names the instant they were produced
+
+#### Scenario: No provider enabled
+
+- **WHEN** the configuration enables no provider
+- **THEN** the popover explains that a provider must be enabled
+
+### Requirement: Colour coding in the popover
+
+Quota bars and percentages in the popover SHALL be coloured by remaining
+fraction: red below `10%`, orange below `30%`, yellow below `60%`, green at
+`60%` or above.
+
+The menu bar label MUST NOT rely on colour to convey state.
+
+#### Scenario: Low quota
+
+- **WHEN** a window's remaining fraction is `0.05`
+- **THEN** its bar is red
+
+#### Scenario: Menu bar stays monochrome
+
+- **WHEN** any fraction falls below a threshold
+- **THEN** the menu bar label's state remains conveyed by the number and glyph, not by colour
+
+### Requirement: Accessibility
+
+Each status item and provider card SHALL expose an accessibility label naming
+the provider or the aggregate and the remaining percentage. The glyph MUST NOT
+be the only carrier of information.
+
+#### Scenario: Screen reader output
+
+- **WHEN** a screen reader focuses the status item with an aggregate of `32%`
+- **THEN** it announces the application name and `32% remaining`
+
+### Requirement: Localisation
+
+Every user-visible string SHALL come from the String Catalog, in French and
+English. The active language SHALL follow the system language, falling back to
+English. Numbers, percentages and dates SHALL use the user's locale.
+
+#### Scenario: French system
+
+- **WHEN** the system language is French
+- **THEN** the interface strings are French and the percentages use French number formatting
+
+#### Scenario: Unsupported language
+
+- **WHEN** the system language is neither French nor English
+- **THEN** the interface falls back to English
+
+### Requirement: Popover size and refresh state
+
+The popover content width SHALL be between `320` and `400` points. While a
+refresh is in flight, the refresh action SHALL be disabled and the existing
+values SHALL remain visible.
+
+#### Scenario: Refresh in flight
+
+- **WHEN** a refresh is running
+- **THEN** the refresh action is disabled and the previous values stay on screen
