@@ -124,6 +124,57 @@ A `quota-history` capability is part of v1, despite its cost.
 - A corrupt or unreadable history MUST NOT prevent the app from displaying
   live quota; the store degrades, the gauge does not.
 
+## D9 — Ambient credentials, read-only
+
+The three v1 sources require a credential, so the promise narrows from "no
+credentials" to "no credential collection or storage".
+
+- Sources, read in place for the duration of a request:
+  - Claude Teams → `~/.claude/.credentials.json` (`claudeAiOauth.accessToken`),
+    with a macOS Keychain fallback allowed later.
+  - Google AI → `~/.gemini/oauth_creds.json` (`access_token`).
+  - Ollama Cloud → `OLLAMA_API_KEY` from the environment.
+- A token is never copied, persisted, logged, displayed, or included in an
+  error, a notification or a history sample.
+- Endpoint hosts are fixed inside each adapter. No user-supplied base URL in
+  v1: a configurable endpoint plus a bearer token is a token-exfiltration
+  primitive.
+- An expired or missing token yields an actionable reason ("run `claude` /
+  `gemini` to refresh", "export OLLAMA_API_KEY"). No token-refresh flow in v1.
+- The README states this access explicitly; it is a deliberate, disclosed
+  trade-off, not a hidden behaviour.
+
+## D10 — Ollama dual authentication
+
+Ollama Cloud accepts two ambient modes in v1.
+
+1. `OLLAMA_API_KEY` present → `Authorization: Bearer <key>`.
+2. Otherwise, sign the request with the device key at `~/.ollama/id_ed25519`.
+
+The device-key scheme, taken from Ollama's client source (`server/cloud_proxy.go`,
+`auth/auth.go`):
+
+- Append `ts` = Unix seconds to the query string.
+- Sign the UTF-8 bytes of `<METHOD>,<request URI>`, where the URI already
+  contains the `ts` parameter.
+- Build an SSH signature blob: length-prefixed `ssh-ed25519`, length-prefixed
+  32-byte public key, length-prefixed 64-byte signature.
+- Send `Authorization: <base64(public key blob)>:<base64(signature blob)>`,
+  with no `Bearer` prefix.
+
+Constraints:
+
+- The key file is an unencrypted OpenSSH `openssh-key-v1` Ed25519 key.
+  CryptoKit performs the signature; parsing the OpenSSH container and encoding
+  the SSH blob are implemented in the project. An encrypted key or a different
+  algorithm yields an actionable reason.
+- The scheme is client-source-derived, not documented by Ollama. A server
+  change can break it silently; the API-key path stays the documented fallback.
+- Implementation is not complete until an end-to-end `/api/balance` call with
+  the device key is verified against the live service.
+
+
+
 
 
 

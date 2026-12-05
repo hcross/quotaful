@@ -35,11 +35,15 @@ user-extensible configuration model.
   back above its threshold. Threshold is configurable per window, default 20%.
 - Persist **per-window quota history** locally and render a trend chart in the
   popover, under a defined retention policy.
+- Read each provider's **existing local credential** read-only (Claude OAuth
+  file, Gemini CLI OAuth file, `OLLAMA_API_KEY`, or the Ollama device key at
+  `~/.ollama/id_ed25519`) to call its usage endpoint. Tokens and keys are never
+  copied, stored or displayed.
 - Deliver the project as an open-source repository: README, AGENTS.md,
   CI, gitmoji history, license, reproducible local build.
-- **Explicitly excluded from v1**: credential storage, scraping authenticated
-  provider consoles with user passwords, telemetry, hosted backend,
-  iOS/Windows/Linux.
+- **Explicitly excluded from v1**: credential *collection or storage*, scraping
+  authenticated provider consoles with user passwords, telemetry, hosted
+  backend, iOS/Windows/Linux.
 
 ## Capabilities
 
@@ -74,8 +78,9 @@ _None — this is the initial capability set._
   home — exact location to confirm (see open questions).
 - **Network**: only through adapters whose declared strategy requires it. The
   first implementation slice performs no network access.
-- **Security**: no credentials, tokens or session cookies are read or stored
-  in v1.
+- **Security**: no credential is collected, stored or displayed. Existing
+  ambient tokens are read in place for the duration of a request, and endpoint
+  hosts are fixed inside each adapter.
 - **Permissions**: notification authorisation is requested on first need. A
   refusal MUST leave every other feature functional.
 - **Local storage**: quota history is written under
