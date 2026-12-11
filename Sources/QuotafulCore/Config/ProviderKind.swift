@@ -46,3 +46,9 @@ public enum DisplayMode: String, Codable, Sendable, CaseIterable {
     case text
     case multi
 }
+
+/// What the whole application displays: the remaining quota or the used one.
+public enum DisplayBasis: String, Codable, Sendable, CaseIterable {
+    case remaining
+    case used
+}

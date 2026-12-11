@@ -56,12 +56,14 @@ public struct ProviderConfig: Codable, Identifiable, Sendable, Equatable {
 
 public struct AppConfig: Codable, Sendable, Equatable {
     public var displayMode: DisplayMode
+    public var displayBasis: DisplayBasis
     public var refreshIntervalSeconds: Int
     public var providers: [ProviderConfig]
     public var icons: [IconSlot]
 
     public enum CodingKeys: String, CodingKey {
         case displayMode
+        case displayBasis
         case refreshIntervalSeconds
         case providers
         case icons
@@ -69,11 +71,13 @@ public struct AppConfig: Codable, Sendable, Equatable {
 
     public init(
         displayMode: DisplayMode = .focus,
+        displayBasis: DisplayBasis = .remaining,
         refreshIntervalSeconds: Int = 300,
         providers: [ProviderConfig] = AppConfig.defaultProviders,
         icons: [IconSlot]? = nil
     ) {
         self.displayMode = displayMode
+        self.displayBasis = displayBasis
         self.refreshIntervalSeconds = max(30, refreshIntervalSeconds)
         self.providers = providers
         self.icons = icons ?? AppConfig.defaultIcons(for: providers)
@@ -82,6 +86,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         displayMode = try container.decodeIfPresent(DisplayMode.self, forKey: .displayMode) ?? .focus
+        displayBasis = try container.decodeIfPresent(DisplayBasis.self, forKey: .displayBasis) ?? .remaining
         let interval = try container.decodeIfPresent(Int.self, forKey: .refreshIntervalSeconds) ?? 300
         refreshIntervalSeconds = max(30, interval)
         providers = try container.decodeIfPresent([ProviderConfig].self, forKey: .providers)

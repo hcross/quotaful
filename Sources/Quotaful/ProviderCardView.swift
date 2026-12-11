@@ -5,6 +5,7 @@ import QuotafulCore
 struct ProviderCardView: View {
     let state: ProviderState
     let language: Language
+    let basis: DisplayBasis
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -13,10 +14,10 @@ struct ProviderCardView: View {
                 Text(state.displayName)
                     .font(.subheadline.weight(.semibold))
                 Spacer()
-                if let fraction = state.remainingFraction {
-                    Text(verbatim: L10n.compactPercent(fraction))
+                if let display = state.meanFraction(basis: basis) {
+                    Text(verbatim: L10n.compactPercent(display))
                         .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(QuotaPalette.color(for: fraction))
+                        .foregroundStyle(colour(forRemaining: state.remainingFraction))
                 }
             }
 
@@ -26,6 +27,7 @@ struct ProviderCardView: View {
                     .foregroundStyle(state.snapshot == nil ? Color.secondary : Color.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
             if state.isStale, let producedAt = state.snapshot?.producedAt {
                 Text(
                     L10n.format(
@@ -37,13 +39,14 @@ struct ProviderCardView: View {
                 .font(.caption2)
                 .foregroundStyle(.orange)
             }
+
             if state.windows.isEmpty {
                 Text(L10n.t("noProviders", language))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             } else {
                 ForEach(state.windows) { window in
-                    QuotaWindowRow(window: window, language: language)
+                    QuotaWindowRow(window: window, language: language, basis: basis)
                 }
             }
         }
@@ -53,15 +56,21 @@ struct ProviderCardView: View {
         .accessibilityLabel(Text(accessibilityText))
     }
 
+    private func colour(forRemaining remaining: Double?) -> Color {
+        guard let remaining else { return .secondary }
+        return QuotaPalette.color(forRemaining: remaining)
+    }
+
     private var accessibilityText: String {
-        guard let fraction = state.remainingFraction else {
+        guard let display = state.meanFraction(basis: basis) else {
             return state.failure ?? state.displayName
         }
+        let key = basis == .remaining ? "accessibility.chip" : "accessibility.chipUsed"
         return L10n.format(
-            "accessibility.chip",
+            key,
             language,
             state.displayName,
-            L10n.compactPercent(fraction)
+            L10n.compactPercent(display)
         )
     }
 }
@@ -69,6 +78,7 @@ struct ProviderCardView: View {
 struct QuotaWindowRow: View {
     let window: QuotaWindow
     let language: Language
+    let basis: DisplayBasis
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -80,7 +90,7 @@ struct QuotaWindowRow: View {
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            QuotaBar(fraction: window.knownFraction())
+            QuotaBar(fraction: displayFraction, colour: barColour)
             if let resetsAt = window.resetsAt, !window.isPendingReset() {
                 Text(
                     L10n.format(
@@ -95,16 +105,30 @@ struct QuotaWindowRow: View {
         }
     }
 
+    private var displayFraction: Double? {
+        window.fraction(for: basis)
+    }
+
+    /// Colour is always keyed to the remaining fraction, never to the basis.
+    private var barColour: Color {
+        guard let remaining = window.knownFraction() else { return .secondary }
+        return QuotaPalette.color(forRemaining: remaining)
+    }
+
     private var valueText: String {
-        guard let fraction = window.knownFraction() else {
+        guard let display = displayFraction else {
             return window.isPendingReset()
                 ? L10n.t("resetPending", language)
                 : "—"
         }
         if window.unit == "%" {
-            return L10n.format("remaining", language, L10n.compactPercent(fraction))
+            let key = basis == .remaining ? "remaining" : "used"
+            return L10n.format(key, language, L10n.compactPercent(display))
         }
-        return "\(number(window.remaining)) / \(number(window.limit)) \(window.unit)"
+        let amount = basis == .remaining
+            ? window.remaining
+            : min(window.used, window.limit)
+        return "\(number(amount)) / \(number(window.limit)) \(window.unit)"
     }
 
     private func number(_ value: Double) -> String {
@@ -114,6 +138,7 @@ struct QuotaWindowRow: View {
 
 struct QuotaBar: View {
     let fraction: Double?
+    let colour: Color
 
     var body: some View {
         GeometryReader { geometry in
@@ -121,7 +146,7 @@ struct QuotaBar: View {
                 Capsule().fill(Color.primary.opacity(0.10))
                 if let fraction {
                     Capsule()
-                        .fill(QuotaPalette.color(for: fraction))
+                        .fill(colour)
                         .frame(width: max(2, geometry.size.width * fraction))
                 }
             }
@@ -131,7 +156,8 @@ struct QuotaBar: View {
 }
 
 enum QuotaPalette {
-    static func color(for fraction: Double) -> Color {
+    /// Danger is always expressed on the remaining fraction.
+    static func color(forRemaining fraction: Double) -> Color {
         switch fraction {
         case ..<0.10: return .red
         case ..<0.30: return .orange

@@ -36,6 +36,10 @@ public struct ProviderState: Sendable, Equatable, Identifiable {
     public var remainingFraction: Double? {
         QuotaAggregation.meanFraction(of: windows)
     }
+
+    public func meanFraction(basis: DisplayBasis, at now: Date = Date()) -> Double? {
+        QuotaAggregation.meanFraction(of: windows, basis: basis, at: now)
+    }
 }
 
 /// Runs one refresh cycle over every enabled provider and remembers the last

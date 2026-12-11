@@ -54,4 +54,23 @@ public struct QuotaWindow: Identifiable, Codable, Sendable, Hashable {
         guard !isPendingReset(at: now) else { return nil }
         return remainingFraction
     }
+
+    /// `used / limit` when the limit is strictly positive, otherwise unknown.
+    public var usedFraction: Double? {
+        guard limit > 0 else { return nil }
+        return min(1, max(0, used / limit))
+    }
+
+    public func knownUsedFraction(at now: Date = Date()) -> Double? {
+        guard !isPendingReset(at: now) else { return nil }
+        return usedFraction
+    }
+
+    /// The fraction for the selected display basis.
+    public func fraction(for basis: DisplayBasis, at now: Date = Date()) -> Double? {
+        switch basis {
+        case .remaining: return knownFraction(at: now)
+        case .used: return knownUsedFraction(at: now)
+        }
+    }
 }

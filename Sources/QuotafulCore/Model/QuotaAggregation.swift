@@ -22,4 +22,23 @@ public enum QuotaAggregation {
     ) -> Double? {
         meanFraction(of: providers.flatMap(\.windows), at: now)
     }
+
+    /// Mean over the same known windows, for the selected display basis.
+    public static func meanFraction(
+        of windows: [QuotaWindow],
+        basis: DisplayBasis,
+        at now: Date = Date()
+    ) -> Double? {
+        let fractions = windows.compactMap { $0.fraction(for: basis, at: now) }
+        guard !fractions.isEmpty else { return nil }
+        return fractions.reduce(0, +) / Double(fractions.count)
+    }
+
+    public static func meanFraction(
+        ofProviders providers: [ProviderSnapshot],
+        basis: DisplayBasis,
+        at now: Date = Date()
+    ) -> Double? {
+        meanFraction(of: providers.flatMap(\.windows), basis: basis, at: now)
+    }
 }

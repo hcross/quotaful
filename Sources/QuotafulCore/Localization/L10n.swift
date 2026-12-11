@@ -51,6 +51,12 @@ public enum L10n {
             "settings.save": "Save",
             "settings.reveal": "Reveal configuration file",
             "settings.manualHint": "Manual windows and per-window thresholds are edited in the configuration file.",
+            "used": "%@ used",
+            "accessibility.focusUsed": "Quotaful, %@ used",
+            "accessibility.chipUsed": "%@, %@ used",
+            "settings.show": "Show",
+            "settings.remaining": "Remaining",
+            "settings.used": "Used",
         ],
         .fr: [
             "tagline": "Never run empty.",
@@ -87,6 +93,12 @@ public enum L10n {
             "settings.save": "Enregistrer",
             "settings.reveal": "Révéler le fichier de configuration",
             "settings.manualHint": "Les fenêtres manuelles et les seuils par fenêtre s'éditent dans le fichier de configuration.",
+            "used": "%@ utilisés",
+            "accessibility.focusUsed": "Quotaful, %@ utilisés",
+            "accessibility.chipUsed": "%@, %@ utilisés",
+            "settings.show": "Afficher",
+            "settings.remaining": "Restant",
+            "settings.used": "Utilisé",
         ],
     ]
 

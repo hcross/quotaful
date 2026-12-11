@@ -62,29 +62,31 @@ struct StatusLabelView: View {
     }
 
     private var leftSuffix: String {
-        store.language == .fr ? "restants" : "left"
+        switch store.config.displayBasis {
+        case .remaining:
+            return store.language == .fr ? "restants" : "left"
+        case .used:
+            return store.language == .fr ? "utilisés" : "used"
+        }
     }
 
     private var accessibilityText: String {
         guard let fraction = store.focusFraction else {
             return L10n.t("accessibility.noData", store.language)
         }
-        return L10n.format(
-            "accessibility.focus",
-            store.language,
-            L10n.compactPercent(fraction)
-        )
+        let key = store.config.displayBasis == .remaining
+            ? "accessibility.focus"
+            : "accessibility.focusUsed"
+        return L10n.format(key, store.language, L10n.compactPercent(fraction))
     }
 
     private func chipAccessibility(_ chip: StatusChip) -> String {
         guard let fraction = chip.fraction else {
             return L10n.format("accessibility.unknown", store.language, chip.name)
         }
-        return L10n.format(
-            "accessibility.chip",
-            store.language,
-            chip.name,
-            L10n.compactPercent(fraction)
-        )
+        let key = store.config.displayBasis == .remaining
+            ? "accessibility.chip"
+            : "accessibility.chipUsed"
+        return L10n.format(key, store.language, chip.name, L10n.compactPercent(fraction))
     }
 }

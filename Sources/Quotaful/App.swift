@@ -50,7 +50,10 @@ final class AppStore: ObservableObject {
     // MARK: - Derived state
 
     var focusFraction: Double? {
-        QuotaAggregation.meanFraction(of: states.flatMap(\.windows))
+        QuotaAggregation.meanFraction(
+            of: states.flatMap(\.windows),
+            basis: config.displayBasis
+        )
     }
 
     var hasAnyProvider: Bool {
@@ -72,7 +75,7 @@ final class AppStore: ObservableObject {
                     id: index,
                     symbol: symbol,
                     name: name,
-                    fraction: state?.remainingFraction
+                    fraction: state?.meanFraction(basis: config.displayBasis)
                 )
             case .window(_, let windowID):
                 let window = state?.windows.first { $0.id == windowID }

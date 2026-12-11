@@ -60,6 +60,14 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
 
+                    Picker(L10n.t("settings.show", language), selection: $model.draft.displayBasis) {
+                        Text(L10n.t("settings.remaining", language))
+                            .tag(DisplayBasis.remaining)
+                        Text(L10n.t("settings.used", language))
+                            .tag(DisplayBasis.used)
+                    }
+                    .pickerStyle(.segmented)
+
                     HStack {
                         Text(L10n.t("settings.interval", language))
                         Spacer()

@@ -283,6 +283,53 @@ do {
     checkNotNil(window.resetsAt, "manual window reset instant")
 }
 
+// MARK: - Display basis
+
+do {
+    let window = QuotaWindow(id: "a", label: "a", used: 82, limit: 100, unit: "%")
+    checkNear(window.usedFraction!, 0.82, "used fraction")
+    checkNear(window.knownUsedFraction(at: now)!, 0.82, "used fraction is known")
+    checkNear(window.fraction(for: .used, at: now)!, 0.82, "fraction for used basis")
+    checkNear(window.fraction(for: .remaining, at: now)!, 0.18, "fraction for remaining basis")
+}
+
+do {
+    let windows = [
+        QuotaWindow(id: "a", label: "a", used: 82, limit: 100, unit: "%"),
+        QuotaWindow(id: "b", label: "b", used: 76, limit: 100, unit: "%"),
+        QuotaWindow(id: "c", label: "c", used: 45, limit: 100, unit: "%"),
+    ]
+    checkNear(
+        QuotaAggregation.meanFraction(of: windows, basis: .used, at: now)!,
+        0.6767,
+        "mean of used fractions"
+    )
+    checkNear(
+        QuotaAggregation.meanFraction(of: windows, basis: .remaining, at: now)!,
+        0.3233,
+        "mean of remaining fractions"
+    )
+}
+
+do {
+    let window = QuotaWindow(
+        id: "a", label: "a", used: 50, limit: 100, unit: "%",
+        resetsAt: now.addingTimeInterval(-1)
+    )
+    checkNil(window.fraction(for: .used, at: now), "pending reset has no used fraction")
+}
+
+do {
+    let config = try decode("{}")
+    checkEqual(config.displayBasis, .remaining, "display basis defaults to remaining")
+    let used = try decode(#"{"displayBasis":"used"}"#)
+    checkEqual(used.displayBasis, .used, "used display basis decodes")
+}
+
+checkThrows("invalid display basis fails") {
+    try decode(#"{"displayBasis":"both"}"#)
+}
+
 await runProviderChecks()
 
 // MARK: - Report

@@ -58,7 +58,7 @@ struct QuotaPopoverView: View {
         } else {
             VStack(spacing: 10) {
                 ForEach(store.states) { state in
-                    ProviderCardView(state: state, language: store.language)
+                    ProviderCardView(state: state, language: store.language, basis: store.config.displayBasis)
                 }
             }
         }

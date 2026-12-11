@@ -19,7 +19,7 @@ running and SHALL stop only through its quit action.
 ### Requirement: Focus mode rendering
 
 In `focus` display mode, the status item SHALL render one glyph followed by the
-rounded mean of remaining fractions defined by `quota-model`. When no fraction
+rounded aggregate for the selected display basis, defined by `quota-model`. When no fraction
 is known, it SHALL render the glyph alone.
 
 The label MUST fit a single status item: one glyph plus at most four characters
@@ -38,7 +38,8 @@ The label MUST fit a single status item: one glyph plus at most four characters
 ### Requirement: Text mode rendering
 
 In `text` display mode, the status item SHALL render one glyph followed by the
-rounded aggregate and the suffix `left`, localised.
+rounded aggregate and a basis suffix: `left` for remaining, `used` for used,
+localised.
 
 #### Scenario: Explicit suffix
 
@@ -50,8 +51,10 @@ rounded aggregate and the suffix `left`, localised.
 In `multi` display mode, the status item SHALL render one compact chip per icon
 slot, in configuration order.
 
-- A provider slot SHALL display the mean of that provider's window fractions.
-- A window slot SHALL display that window's remaining fraction.
+- A provider slot SHALL display the mean of that provider's window fractions for
+  the selected display basis.
+- A window slot SHALL display that window's fraction for the selected display
+  basis.
 - A chip with no known fraction SHALL display an explicit unknown marker.
 - When no slot is configured, the status item SHALL render a single fallback
   glyph.
@@ -133,11 +136,40 @@ state without blocking the rest of the content.
 - **WHEN** the configuration enables no provider
 - **THEN** the popover explains that a provider must be enabled
 
+### Requirement: Display basis rendering
+
+The menu bar, the chips, the popover percentages and the bars SHALL render the
+fraction selected by `displayBasis`: remaining or used.
+
+A window's used fraction SHALL be `used / limit` when the limit is positive, and
+unknown otherwise. A window pending reset SHALL remain unknown in both bases.
+Alert thresholds SHALL remain expressed on the remaining fraction.
+
+#### Scenario: Focus shows used
+
+- **WHEN** `displayBasis` is `used` and the mean remaining fraction is `0.32`
+- **THEN** the focus label shows `68%`
+
+#### Scenario: Bar fills with used
+
+- **WHEN** `displayBasis` is `used` and a window is 82% used
+- **THEN** its bar is 82% filled
+
+#### Scenario: Unknown stays unknown
+
+- **WHEN** a window has no known fraction and `displayBasis` is `used`
+- **THEN** the value renders as unknown, not as `100%`
+
+#### Scenario: Danger is never hidden
+
+- **WHEN** `displayBasis` is `used` and a window has 5% remaining
+- **THEN** its bar is still red
+
 ### Requirement: Colour coding in the popover
 
 Quota bars and percentages in the popover SHALL be coloured by remaining
-fraction: red below `10%`, orange below `30%`, yellow below `60%`, green at
-`60%` or above.
+fraction, whatever the display basis: red below `10%` remaining, orange below
+`30%`, yellow below `60%`, green at `60%` or above.
 
 The menu bar label MUST NOT rely on colour to convey state.
 
@@ -154,7 +186,8 @@ The menu bar label MUST NOT rely on colour to convey state.
 ### Requirement: Accessibility
 
 Each status item and provider card SHALL expose an accessibility label naming
-the provider or the aggregate and the remaining percentage. The glyph MUST NOT
+the provider or the aggregate and the percentage for the selected display
+basis. The glyph MUST NOT
 be the only carrier of information.
 
 #### Scenario: Screen reader output

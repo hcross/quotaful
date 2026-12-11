@@ -257,6 +257,19 @@ configuration file.
 - Save validates and re-decodes the draft through the same decoder as launch;
   a failure names the JSON path and writes nothing.
 
+## D12 — Display basis: remaining or used
+
+A global `displayBasis` field selects what the whole application shows.
+
+- `remaining` (default) or `used`; invalid values fail decoding.
+- Used fraction = `used / limit`, clamped, unknown when the limit is not
+  positive or the window is pending reset.
+- The aggregate is the mean over the same known windows; the mean of used
+  fractions equals `1 − mean(remaining)` for the same set.
+- Colour coding and alert thresholds stay keyed to the **remaining** fraction:
+  a user who displays used quota must still see danger.
+- History charts will follow the same basis when implemented.
+
 ## Migration
 
 No prior version and no stored data exist. The configuration, history and alert

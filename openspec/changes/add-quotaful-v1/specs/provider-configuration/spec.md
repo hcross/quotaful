@@ -69,6 +69,26 @@ fail decoding.
 - **WHEN** the file declares `displayMode: "grid"`
 - **THEN** decoding fails and the error names the field
 
+### Requirement: Display basis
+
+The configuration SHALL accept `displayBasis`, either `remaining` or `used`,
+defaulting to `remaining`. Any other value SHALL fail decoding.
+
+#### Scenario: Default basis
+
+- **WHEN** `displayBasis` is absent
+- **THEN** the application displays the remaining quota
+
+#### Scenario: Used basis
+
+- **WHEN** the file declares `"displayBasis": "used"`
+- **THEN** the menu bar and the popover display the used quota
+
+#### Scenario: Invalid basis
+
+- **WHEN** the file declares `"displayBasis": "both"`
+- **THEN** decoding fails and the error names the field
+
 ### Requirement: Icon slots
 
 The `icons` array SHALL define the multi-mode menu bar order. Each slot SHALL
