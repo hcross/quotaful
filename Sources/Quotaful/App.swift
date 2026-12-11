@@ -83,7 +83,8 @@ final class AppStore: ObservableObject {
                     symbol: symbol,
                     name: name,
                     fraction: state?.meanFraction(basis: config.displayBasis),
-                    kind: state?.kind
+                    kind: state?.kind,
+                    failure: state?.failure
                 )
             case .window(_, let windowID):
                 let window = state?.windows.first { $0.id == windowID }
@@ -141,6 +142,13 @@ final class AppStore: ObservableObject {
         guard CLILogin.isInstalled(kind) else { return false }
         CLILogin.launch(kind)
         return true
+    }
+
+    func unlockOllamaKey() {
+        OllamaKeychain.reset()
+        rebuildProviders()
+        startLoop()
+        Task { await refresh() }
     }
 
     func openOllamaKeys() {

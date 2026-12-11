@@ -8,18 +8,21 @@ public struct StatusChip: Identifiable, Equatable {
     public let name: String
     public let fraction: Double?
     public let kind: ProviderKind?
+    public let failure: String?
 
     public init(
         id: Int,
         symbol: String,
         name: String,
         fraction: Double?,
-        kind: ProviderKind? = nil
+        kind: ProviderKind? = nil,
+        failure: String? = nil
     ) {
         self.id = id
         self.symbol = symbol
         self.name = name
         self.fraction = fraction
         self.kind = kind
+        self.failure = failure
     }
 }

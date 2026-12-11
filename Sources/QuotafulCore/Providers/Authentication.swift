@@ -193,6 +193,14 @@ public enum OllamaKeychain {
         return added
     }
 
+    /// Allows an explicit retry after a cancelled presence check.
+    public static func reset() {
+        lock.lock()
+        loaded = false
+        cached = nil
+        lock.unlock()
+    }
+
     public static func delete() {
         removeItem()
         markLoaded(nil)

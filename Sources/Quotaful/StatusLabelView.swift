@@ -79,10 +79,11 @@ struct StatusLabelView: View {
                         if let fraction = chip.fraction {
                             Text(verbatim: L10n.compactPercent(fraction)).monospacedDigit()
                         } else {
-                            Text(verbatim: "—")
+                            Text(verbatim: "!")
+                                .foregroundStyle(.orange)
                         }
                     }
-                    .help(chip.name)
+                    .help(chip.failure.map { "\(chip.name): \($0)" } ?? chip.name)
                     .accessibilityLabel(Text(chipAccessibility(chip)))
                 }
             }

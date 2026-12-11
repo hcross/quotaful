@@ -76,6 +76,7 @@ private final class CredentialCache {
 
     private let lock = NSLock()
     private var values: [String: (value: String, expiry: Date)] = [:]
+    private var blocked: [String: Date] = [:]
 
     func get(_ key: String, now: Date) -> String? {
         lock.lock()
@@ -85,6 +86,23 @@ private final class CredentialCache {
             return nil
         }
         return entry.value
+    }
+
+    func isBlocked(_ key: String, now: Date) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let until = blocked[key] else { return false }
+        if until <= now {
+            blocked.removeValue(forKey: key)
+            return false
+        }
+        return true
+    }
+
+    func block(_ key: String, until: Date) {
+        lock.lock()
+        blocked[key] = until
+        lock.unlock()
     }
 
     func set(_ key: String, value: String, ttl: TimeInterval, now: Date) {
@@ -115,9 +133,19 @@ public enum Credentials {
         if let cached = CredentialCache.shared.get(cacheKey, now: now) {
             return cached
         }
-        let token = try resolveClaudeToken(environment: environment, now: now)
-        CredentialCache.shared.set(cacheKey, value: token, ttl: 3_600, now: now)
-        return token
+        if CredentialCache.shared.isBlocked(cacheKey, now: now) {
+            throw CredentialError(
+                "Claude credential unavailable after a refused prompt. Run `claude` or retry in a few minutes."
+            )
+        }
+        do {
+            let token = try resolveClaudeToken(environment: environment, now: now)
+            CredentialCache.shared.set(cacheKey, value: token, ttl: 3_600, now: now)
+            return token
+        } catch {
+            CredentialCache.shared.block(cacheKey, until: now.addingTimeInterval(300))
+            throw error
+        }
     }
 
     private static func resolveClaudeToken(
