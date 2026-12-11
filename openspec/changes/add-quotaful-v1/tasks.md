@@ -31,6 +31,9 @@
 - [x] 2.18 Resolve Ollama credentials as session key, stored key, environment, device key
 - [x] 2.19 Store an Ollama API key in the Keychain only on explicit request
 - [x] 2.20 Refresh providers after a credential change without restarting
+- [x] 2.21 Make status queries metadata-only so opening settings never prompts
+- [x] 2.22 Cache the Claude token and the stored Ollama key in memory
+- [x] 2.23 Gate the stored Ollama key behind Touch ID with password fallback
 
 ## 3. Provider adapters
 

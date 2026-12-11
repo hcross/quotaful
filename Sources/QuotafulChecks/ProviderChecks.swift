@@ -310,6 +310,7 @@ func runProviderChecks() async {
             config: ollamaConfig(),
             transport: StubTransport([]),
             environment: makeEnvironment(),
+            storedKeyProvider: { nil },
             clock: clock
         )
         let snapshot = await provider.snapshot()
@@ -333,6 +334,7 @@ func runProviderChecks() async {
             config: config,
             transport: StubTransport([]),
             environment: makeEnvironment(),
+            storedKeyProvider: { nil },
             clock: clock
         )
         let snapshot = await provider.snapshot()

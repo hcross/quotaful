@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import LocalAuthentication
 import Security
 
 public enum AuthenticationSource: String, Sendable, Equatable, CaseIterable {
@@ -42,7 +43,7 @@ public enum AuthenticationInspector {
         for kind: ProviderKind,
         environment: CredentialEnvironment,
         sessionKey: String? = nil,
-        storedKey: String? = nil
+        storedKeyExists: Bool = false
     ) -> AuthenticationSource {
         switch kind {
         case .claudeTeams:
@@ -69,56 +70,147 @@ public enum AuthenticationInspector {
 
         case .ollamaCloud:
             if let sessionKey, !sessionKey.isEmpty { return .ollamaSessionKey }
-            if let storedKey, !storedKey.isEmpty { return .ollamaStoredKey }
             if let key = environment.environment["OLLAMA_API_KEY"], !key.isEmpty {
                 return .ollamaEnvironment
             }
+            if storedKeyExists { return .ollamaStoredKey }
             return .missing
         }
     }
 }
 
 /// The only secret Quotaful may store, and only when the user asks for it.
+///
+/// Reads happen at most once per launch and are gated by Touch ID or the
+/// account password (`deviceOwnerAuthentication`). Status checks use a
+/// metadata-only query that never prompts.
 public enum OllamaKeychain {
     static let service = "io.github.hcross.quotaful.ollama"
     static let account = "api-key"
 
-    public static func load() -> String? {
+    private static let lock = NSLock()
+    private static var loaded = false
+    private static var cached: String?
+
+    /// In-memory value only; never prompts.
+    public static func cachedKey() -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return loaded ? cached : nil
+    }
+
+    /// Existence without reading the secret and without any authentication UI.
+    public static func exists() -> Bool {
+        lock.lock()
+        let known = loaded
+        let value = cached
+        lock.unlock()
+        if known { return value != nil }
+
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,
+        ]
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        return status == errSecSuccess || status == errSecInteractionNotAllowed
+    }
+
+    /// Reads the stored key at most once per launch, behind Touch ID or the
+    /// password fallback. Returns nil when absent, cancelled or refused.
+    public static func load(
+        reason: String = "Quotaful reads your Ollama API key."
+    ) -> String? {
+        lock.lock()
+        if loaded {
+            let value = cached
+            lock.unlock()
+            return value
+        }
+        lock.unlock()
+
+        guard exists() else {
+            markLoaded(nil)
+            return nil
+        }
+
+        let context = LAContext()
+        context.localizedReason = reason
+        var policyError: NSError?
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &policyError) else {
+            markLoaded(nil)
+            return nil
+        }
+
+        let finished = DispatchSemaphore(value: 0)
+        var granted = false
+        context.evaluatePolicy(
+            .deviceOwnerAuthentication,
+            localizedReason: reason
+        ) { success, _ in
+            granted = success
+            finished.signal()
+        }
+        _ = finished.wait(timeout: .now() + 60)
+        guard granted else {
+            markLoaded(nil)
+            return nil
+        }
+
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecReturnData as String: true,
             kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,
         ]
         var item: CFTypeRef?
-        guard
-            SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-            let data = item as? Data,
-            let key = String(data: data, encoding: .utf8),
-            !key.isEmpty
-        else { return nil }
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        let key = status == errSecSuccess
+            ? (item as? Data).flatMap { String(data: $0, encoding: .utf8) }
+            : nil
+        markLoaded(key)
         return key
     }
 
     @discardableResult
     public static func save(_ key: String) -> Bool {
-        delete()
+        removeItem()
         let attributes: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecValueData as String: Data(key.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
         ]
-        return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
+        let added = SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
+        if added { markLoaded(key) }
+        return added
     }
 
     public static func delete() {
+        removeItem()
+        markLoaded(nil)
+    }
+
+    private static func removeItem() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
         SecItemDelete(query as CFDictionary)
+    }
+
+    private static func markLoaded(_ value: String?) {
+        lock.lock()
+        cached = value
+        loaded = true
+        lock.unlock()
     }
 }

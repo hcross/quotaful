@@ -157,6 +157,18 @@ at `~/.ollama/id_ed25519` signs cloud *model* requests but is rejected here:
   reverse-engineered primitive is debt.
 - The settings entry offers the API key page (`ollama.com/settings/keys`).
 
+## D18 — Credentials are cached and prompted once
+
+The six prompts came from reading the keychain on every status render and every
+provider rebuild.
+
+- Status uses metadata-only queries with authentication UI skipped: no prompt.
+- The Claude token is cached in memory for ten minutes; refreshes reuse it.
+- The stored Ollama key is cached for the application lifetime and read behind
+  `LAContext.deviceOwnerAuthentication` (Touch ID, password fallback), at most
+  once per launch and only when session and environment keys are absent.
+- Provider rebuilds no longer read the keychain; the adapter asks lazily.
+
 ## D11 — A settings window, not Finder
 
 The popover opens a SwiftUI `Window` scene instead of revealing the

@@ -42,14 +42,52 @@ MUST NOT launch Terminal.
 
 ### Requirement: Credential preference
 
-For Ollama, credentials SHALL resolve in this order: session API key, keychain
-stored key, `OLLAMA_API_KEY`, then the device key. Claude and Google SHALL use
+For Ollama, credentials SHALL resolve in this order: session API key,
+`OLLAMA_API_KEY`, then the keychain stored key. Claude and Google SHALL use
 their CLI-issued credentials only.
 
 #### Scenario: Session key wins
 
 - **WHEN** a key is entered in the window for the current session
 - **THEN** it is used before the environment and the device key
+
+### Requirement: Status without prompts
+
+Authentication status queries SHALL NOT prompt. Existence SHALL be checked with
+a metadata-only keychain query that skips authentication UI.
+
+#### Scenario: Opening the settings window
+
+- **WHEN** the user opens the settings window
+- **THEN** no password or Touch ID prompt appears
+
+### Requirement: Cached credential access
+
+Credential reads SHALL be cached in memory: the Claude OAuth token for ten
+minutes, and the stored Ollama key for the application lifetime. A refresh
+SHALL reuse the cache instead of reading the keychain again.
+
+#### Scenario: Repeated refreshes
+
+- **WHEN** three refreshes happen within ten minutes
+- **THEN** the Claude token is read from the keychain once
+
+### Requirement: User presence for the stored key
+
+Reading the stored Ollama key SHALL require user presence: Touch ID when
+available, otherwise the account password. The prompt SHALL occur at most once
+per launch and only when the stored key is actually needed, since the session
+and environment keys take precedence.
+
+#### Scenario: Touch ID once
+
+- **WHEN** the stored key is used for the first time in a session
+- **THEN** macOS asks for Touch ID or the password, and later refreshes use the in-memory value
+
+#### Scenario: Session key avoids the prompt
+
+- **WHEN** a session key is present
+- **THEN** no user-presence prompt is shown
 
 ### Requirement: API key handling
 

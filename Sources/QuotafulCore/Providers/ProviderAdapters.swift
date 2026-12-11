@@ -462,7 +462,7 @@ public struct OllamaCloudProvider: QuotaProviding {
     private let environment: CredentialEnvironment
     private let clock: @Sendable () -> Date
     private let sessionKey: String?
-    private let storedKey: String?
+    private let storedKeyProvider: @Sendable () -> String?
     private let gate = RateGate(minimumInterval: 6)
 
     public init(
@@ -470,14 +470,14 @@ public struct OllamaCloudProvider: QuotaProviding {
         transport: any HTTPTransport,
         environment: CredentialEnvironment = .live,
         sessionKey: String? = nil,
-        storedKey: String? = nil,
+        storedKeyProvider: @escaping @Sendable () -> String? = { OllamaKeychain.load() },
         clock: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.config = config
         self.transport = transport
         self.environment = environment
         self.sessionKey = sessionKey
-        self.storedKey = storedKey
+        self.storedKeyProvider = storedKeyProvider
         self.clock = clock
     }
 
@@ -511,7 +511,7 @@ public struct OllamaCloudProvider: QuotaProviding {
             apiKey = try Credentials.ollamaAPIKey(
                 environment: environment,
                 sessionKey: sessionKey,
-                storedKey: storedKey
+                storedKeyProvider: storedKeyProvider
             )
         } catch {
             return unavailable(ProviderSupport.reason(error), at: now)

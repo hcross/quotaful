@@ -133,8 +133,7 @@ final class AppStore: ObservableObject {
         AuthenticationInspector.source(
             for: kind,
             environment: .live,
-            sessionKey: ollamaSessionKey,
-            storedKey: OllamaKeychain.load()
+            sessionKey: ollamaSessionKey
         )
     }
 
@@ -197,8 +196,7 @@ final class AppStore: ObservableObject {
             from: config,
             transport: transport,
             environment: .live,
-            ollamaSessionKey: ollamaSessionKey,
-            ollamaStoredKey: OllamaKeychain.load()
+            ollamaSessionKey: ollamaSessionKey
         )
     }
 

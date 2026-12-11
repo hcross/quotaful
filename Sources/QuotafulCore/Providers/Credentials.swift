@@ -71,6 +71,29 @@ public struct CredentialEnvironment: Sendable {
     }
 }
 
+private final class CredentialCache {
+    static let shared = CredentialCache()
+
+    private let lock = NSLock()
+    private var values: [String: (value: String, expiry: Date)] = [:]
+
+    func get(_ key: String, now: Date) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let entry = values[key], entry.expiry > now else {
+            values.removeValue(forKey: key)
+            return nil
+        }
+        return entry.value
+    }
+
+    func set(_ key: String, value: String, ttl: TimeInterval, now: Date) {
+        lock.lock()
+        defer { lock.unlock() }
+        values[key] = (value, now.addingTimeInterval(ttl))
+    }
+}
+
 public struct CredentialError: Error, LocalizedError, Equatable, Sendable {
     public let message: String
 
@@ -87,6 +110,19 @@ public enum Credentials {
     public static func claudeAccessToken(
         environment: CredentialEnvironment,
         now: Date = Date()
+    ) throws -> String {
+        let cacheKey = "claude:" + environment.claudeCredentialsURL.path
+        if let cached = CredentialCache.shared.get(cacheKey, now: now) {
+            return cached
+        }
+        let token = try resolveClaudeToken(environment: environment, now: now)
+        CredentialCache.shared.set(cacheKey, value: token, ttl: 3_600, now: now)
+        return token
+    }
+
+    private static func resolveClaudeToken(
+        environment: CredentialEnvironment,
+        now: Date
     ) throws -> String {
         let url = environment.claudeCredentialsURL
         if let data = try? Data(contentsOf: url) {
@@ -136,26 +172,18 @@ public enum Credentials {
         return oauth.accessToken
     }
 
-    /// Metadata-only existence check: `security` without `-w` never prints the
-    /// secret, so a status refresh cannot trigger a keychain disclosure.
-    static func keychainItemExists(service: String, timeout: TimeInterval = 3) -> Bool {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-        process.arguments = ["find-generic-password", "-s", service]
-        process.standardOutput = Pipe()
-        process.standardError = Pipe()
-        let finished = DispatchSemaphore(value: 0)
-        process.terminationHandler = { _ in finished.signal() }
-        do {
-            try process.run()
-        } catch {
-            return false
-        }
-        if finished.wait(timeout: .now() + timeout) == .timedOut {
-            process.terminate()
-            return false
-        }
-        return process.terminationStatus == 0
+    /// Metadata-only query with UI skipped: never prompts, never reads the secret.
+    static func keychainItemExists(service: String) -> Bool {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,
+        ]
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        return status == errSecSuccess || status == errSecInteractionNotAllowed
     }
 
     /// Reads a generic password through the system `security` tool, never
@@ -238,23 +266,24 @@ public enum Credentials {
 
     // MARK: - Ollama
 
-    /// Ollama Cloud's balance endpoint accepts an API key only; the device key
-    /// is rejected with `401 invalid credentials` (verified against the live
-    /// service). A device key remains usable for model calls, not for balance.
+    /// Ollama Cloud's balance endpoint accepts an API key only. Resolution is
+    /// session key, then environment, then the stored key — the last one is
+    /// what may trigger one Touch ID prompt, and only when it is needed.
     public static func ollamaAPIKey(
         environment: CredentialEnvironment,
         sessionKey: String? = nil,
-        storedKey: String? = nil
+        storedKeyProvider: @Sendable () -> String? = { nil }
     ) throws -> String {
         if let sessionKey, !sessionKey.trimmingCharacters(in: .whitespaces).isEmpty {
             return sessionKey
         }
-        if let storedKey, !storedKey.trimmingCharacters(in: .whitespaces).isEmpty {
-            return storedKey
-        }
         if let key = environment.environment["OLLAMA_API_KEY"],
            !key.trimmingCharacters(in: .whitespaces).isEmpty {
             return key
+        }
+        if let stored = storedKeyProvider(),
+           !stored.trimmingCharacters(in: .whitespaces).isEmpty {
+            return stored
         }
         throw CredentialError(
             "Ollama Cloud balance requires an API key. Create one at "

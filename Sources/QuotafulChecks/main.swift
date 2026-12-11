@@ -367,9 +367,9 @@ do {
         "session key wins"
     )
     checkEqual(
-        AuthenticationInspector.source(for: .ollamaCloud, environment: env, storedKey: "st"),
-        .ollamaStoredKey,
-        "stored key precedes the environment"
+        AuthenticationInspector.source(for: .ollamaCloud, environment: env, storedKeyExists: true),
+        .ollamaEnvironment,
+        "environment precedes the stored key"
     )
     checkEqual(
         AuthenticationInspector.source(for: .ollamaCloud, environment: env),
