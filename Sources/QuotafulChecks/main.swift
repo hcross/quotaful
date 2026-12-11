@@ -430,6 +430,20 @@ do {
     )
 }
 
+// MARK: - Display mode
+
+do {
+    let legacy = try decode(#"{"displayMode":"text"}"#)
+    checkEqual(legacy.displayMode, .focus, "legacy text mode maps to focus")
+    let multi = try decode(#"{"displayMode":"multi"}"#)
+    checkEqual(multi.displayMode, .multi, "multi mode decodes")
+    checkEqual(DisplayMode.allCases.count, 2, "only focus and multi remain")
+}
+
+checkThrows("invalid display mode fails") {
+    try decode(#"{"displayMode":"grid"}"#)
+}
+
 // MARK: - Focus rule
 
 do {

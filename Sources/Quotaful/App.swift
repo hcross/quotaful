@@ -18,6 +18,7 @@ struct QuotafulApp: App {
             QuotaPopoverView(store: store)
         } label: {
             StatusLabelView(store: store)
+                .id(store.config.displayMode)
         }
         .menuBarExtraStyle(.window)
 

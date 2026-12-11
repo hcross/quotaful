@@ -98,7 +98,6 @@ struct SettingsView: View {
                 Section(L10n.t("settings.display", language)) {
                     Picker(L10n.t("settings.mode", language), selection: $model.draft.displayMode) {
                         Text("focus").tag(DisplayMode.focus)
-                        Text("text").tag(DisplayMode.text)
                         Text("multi").tag(DisplayMode.multi)
                     }
                     .pickerStyle(.segmented)

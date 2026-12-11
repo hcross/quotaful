@@ -35,17 +35,6 @@ The label MUST fit a single status item: one glyph plus at most four characters
 - **WHEN** no fraction is known
 - **THEN** the label shows the glyph alone
 
-### Requirement: Text mode rendering
-
-In `text` display mode, the status item SHALL render one pie gauge followed by the
-rounded focus value and a basis suffix: `left` for remaining, `used` for used,
-localised.
-
-#### Scenario: Explicit suffix
-
-- **WHEN** display mode is `text` and the aggregate is `0.41`
-- **THEN** the English label reads `41% left`
-
 ### Requirement: Multi mode rendering
 
 In `multi` display mode, the status item SHALL render one compact chip per icon

@@ -45,8 +45,23 @@ public struct AcquisitionStrategy: Codable, Sendable, Equatable {
 
 public enum DisplayMode: String, Codable, Sendable, CaseIterable {
     case focus
-    case text
     case multi
+
+    /// `text` was removed; an existing configuration that still declares it is
+    /// read as `focus` instead of failing.
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        switch raw {
+        case "focus": self = .focus
+        case "multi": self = .multi
+        case "text": self = .focus
+        default:
+            throw DecodingError.dataCorruptedError(
+                in: try decoder.singleValueContainer(),
+                debugDescription: "displayMode must be focus or multi"
+            )
+        }
+    }
 }
 
 /// What the whole application displays: the remaining quota or the used one.

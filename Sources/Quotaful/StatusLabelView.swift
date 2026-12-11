@@ -9,8 +9,6 @@ struct StatusLabelView: View {
         switch store.config.displayMode {
         case .focus:
             focusLabel
-        case .text:
-            textLabel
         case .multi:
             multiLabel
         }
@@ -37,17 +35,6 @@ struct StatusLabelView: View {
             innerColour: .secondary,
             size: 14
         )
-    }
-
-    private var textLabel: some View {
-        HStack(spacing: 4) {
-            focusPie
-            if let fraction = store.focusFraction {
-                Text(verbatim: "\(L10n.compactPercent(fraction)) \(leftSuffix)")
-                    .monospacedDigit()
-            }
-        }
-        .accessibilityLabel(Text(accessibilityText))
     }
 
     @ViewBuilder
@@ -87,15 +74,6 @@ struct StatusLabelView: View {
                     .accessibilityLabel(Text(chipAccessibility(chip)))
                 }
             }
-        }
-    }
-
-    private var leftSuffix: String {
-        switch store.config.displayBasis {
-        case .remaining:
-            return store.language == .fr ? "restants" : "left"
-        case .used:
-            return store.language == .fr ? "utilisés" : "used"
         }
     }
 

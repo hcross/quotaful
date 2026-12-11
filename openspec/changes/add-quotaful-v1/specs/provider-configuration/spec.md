@@ -61,8 +61,8 @@ unknown `kind` SHALL fail decoding with an error naming the JSON path.
 
 ### Requirement: Display mode
 
-`displayMode` SHALL be one of `focus`, `text` or `multi`. Any other value SHALL
-fail decoding.
+`displayMode` SHALL be `focus` or `multi`. A legacy `text` value SHALL be
+accepted and treated as `focus`; any other value SHALL fail decoding.
 
 #### Scenario: Invalid mode
 
