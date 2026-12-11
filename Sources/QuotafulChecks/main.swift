@@ -330,6 +330,63 @@ checkThrows("invalid display basis fails") {
     try decode(#"{"displayBasis":"both"}"#)
 }
 
+// MARK: - Authentication
+
+do {
+    let env = makeEnvironment(
+        files: [".claude/.credentials.json": #"{"claudeAiOauth":{"accessToken":"t"}}"#]
+    )
+    checkEqual(
+        AuthenticationInspector.source(for: .claudeTeams, environment: env),
+        .claudeFile,
+        "claude file is detected"
+    )
+    checkEqual(
+        AuthenticationInspector.source(for: .claudeTeams, environment: makeEnvironment()),
+        .missing,
+        "claude without credential is missing"
+    )
+}
+
+do {
+    let env = makeEnvironment(
+        files: [".gemini/oauth_creds.json": #"{"access_token":"t"}"#]
+    )
+    checkEqual(
+        AuthenticationInspector.source(for: .googleAI, environment: env),
+        .geminiFile,
+        "gemini file is detected"
+    )
+}
+
+do {
+    let env = makeEnvironment(environment: ["OLLAMA_API_KEY": "k"])
+    checkEqual(
+        AuthenticationInspector.source(for: .ollamaCloud, environment: env, sessionKey: "s"),
+        .ollamaSessionKey,
+        "session key wins"
+    )
+    checkEqual(
+        AuthenticationInspector.source(for: .ollamaCloud, environment: env, storedKey: "st"),
+        .ollamaStoredKey,
+        "stored key precedes the environment"
+    )
+    checkEqual(
+        AuthenticationInspector.source(for: .ollamaCloud, environment: env),
+        .ollamaEnvironment,
+        "environment key is detected"
+    )
+    checkEqual(
+        AuthenticationInspector.source(for: .ollamaCloud, environment: makeEnvironment()),
+        .missing,
+        "no ollama credential is missing"
+    )
+}
+
+checkEqual(ProviderCLI.loginCommand(for: .claudeTeams), "claude", "claude login command")
+checkEqual(ProviderCLI.loginCommand(for: .googleAI), "gemini", "gemini login command")
+checkEqual(ProviderCLI.loginCommand(for: .ollamaCloud), "ollama signin", "ollama login command")
+
 await runProviderChecks()
 
 // MARK: - Report

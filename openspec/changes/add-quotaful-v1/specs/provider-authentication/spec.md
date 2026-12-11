@@ -1,0 +1,79 @@
+## ADDED Requirements
+
+### Requirement: Authentication status
+
+For each provider, the settings window SHALL display whether a credential is
+detected and through which source: the Claude credentials file, the Claude
+keychain item, the Gemini CLI credentials file, a session Ollama API key, a
+stored Ollama API key, `OLLAMA_API_KEY`, or the Ollama device key.
+
+#### Scenario: Detected through the Claude file
+
+- **WHEN** `~/.claude/.credentials.json` exists
+- **THEN** the Claude entry reports that source as detected
+
+#### Scenario: Nothing detected
+
+- **WHEN** no Ollama credential exists
+- **THEN** the Ollama entry reports that no credential was detected and names the two supported paths
+
+### Requirement: Guided CLI login
+
+Each provider entry SHALL offer a connect action that launches the provider's
+official login command in Terminal: `claude`, `gemini`, or `ollama signin`. The
+command SHALL be a fixed string from the application; user input MUST NOT be
+interpolated. When the command is not installed, the action SHALL report it and
+MUST NOT launch Terminal.
+
+#### Scenario: Launch the Claude login
+
+- **WHEN** the user triggers connect for Claude
+- **THEN** Terminal opens and runs `claude`
+
+#### Scenario: Command absent
+
+- **WHEN** the login command is not found on the login shell
+- **THEN** the window reports the missing command and Terminal is not launched
+
+### Requirement: Credential preference
+
+For Ollama, credentials SHALL resolve in this order: session API key, keychain
+stored key, `OLLAMA_API_KEY`, then the device key. Claude and Google SHALL use
+their CLI-issued credentials only.
+
+#### Scenario: Session key wins
+
+- **WHEN** a key is entered in the window for the current session
+- **THEN** it is used before the environment and the device key
+
+### Requirement: API key handling
+
+An Ollama API key entered in the settings window SHALL be usable for the
+session without being written anywhere. The window SHALL offer an explicit
+remember option that stores the key in the macOS Keychain. The key MUST NOT be
+written to the configuration file or to the history store.
+
+#### Scenario: Not remembered
+
+- **WHEN** the user applies a key without remembering it
+- **THEN** the key is used until the application quits and is absent from disk
+
+#### Scenario: Remembered
+
+- **WHEN** the user enables the remember option and applies the key
+- **THEN** the key is stored in the Keychain and reused after a relaunch
+
+#### Scenario: Forgotten
+
+- **WHEN** the user clears the stored key
+- **THEN** the Keychain item is deleted and the next resolution falls back
+
+### Requirement: No restart after a credential change
+
+The application SHALL use a new credential on the next refresh, after a CLI
+login or after an API key is applied or cleared, without restarting.
+
+#### Scenario: Refresh after login
+
+- **WHEN** the user completes the login in Terminal and refreshes
+- **THEN** the provider is queried with the new credential

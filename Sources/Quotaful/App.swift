@@ -37,6 +37,7 @@ final class AppStore: ObservableObject {
     @Published private(set) var isRefreshing = false
     @Published private(set) var configError: String?
     @Published private(set) var language: Language = .system()
+    @Published private(set) var ollamaSessionKey: String?
 
     private let coordinator = RefreshCoordinator()
     private let transport = URLSessionTransport()
@@ -113,17 +114,47 @@ final class AppStore: ObservableObject {
             try ConfigStore.save(config)
             self.config = config
             self.configError = nil
-            providers = ProviderRegistry.makeProviders(
-                from: config,
-                transport: transport,
-                environment: .live
-            )
+            rebuildProviders()
             startLoop()
             Task { await refresh() }
             return nil
         } catch {
             return ConfigError.wrapping(error).errorDescription
         }
+    }
+
+    func authenticationSource(for kind: ProviderKind) -> AuthenticationSource {
+        AuthenticationInspector.source(
+            for: kind,
+            environment: .live,
+            sessionKey: ollamaSessionKey,
+            storedKey: OllamaKeychain.load()
+        )
+    }
+
+    func startCLILogin(for kind: ProviderKind) -> Bool {
+        guard CLILogin.isInstalled(kind) else { return false }
+        CLILogin.launch(kind)
+        return true
+    }
+
+    func applyOllamaKey(_ key: String, remember: Bool) {
+        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        ollamaSessionKey = trimmed.isEmpty ? nil : trimmed
+        if remember && !trimmed.isEmpty {
+            _ = OllamaKeychain.save(trimmed)
+        }
+        rebuildProviders()
+        startLoop()
+        Task { await refresh() }
+    }
+
+    func clearOllamaKey() {
+        ollamaSessionKey = nil
+        OllamaKeychain.delete()
+        rebuildProviders()
+        startLoop()
+        Task { await refresh() }
     }
 
     func openConfigFile() {
@@ -142,23 +173,23 @@ final class AppStore: ObservableObject {
             let loaded = try ConfigStore.loadOrCreate()
             config = loaded
             configError = nil
-            providers = ProviderRegistry.makeProviders(
-                from: loaded,
-                transport: transport,
-                environment: .live
-            )
+            rebuildProviders()
         } catch {
             let described = ConfigError.wrapping(error)
             configError = described.errorDescription
-            if initial {
-                providers = ProviderRegistry.makeProviders(
-                    from: .default,
-                    transport: transport,
-                    environment: .live
-                )
-            }
+            if initial { rebuildProviders() }
         }
         startLoop()
+    }
+
+    private func rebuildProviders() {
+        providers = ProviderRegistry.makeProviders(
+            from: config,
+            transport: transport,
+            environment: .live,
+            ollamaSessionKey: ollamaSessionKey,
+            ollamaStoredKey: OllamaKeychain.load()
+        )
     }
 
     private func startLoop() {

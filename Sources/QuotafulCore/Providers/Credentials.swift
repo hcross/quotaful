@@ -11,15 +11,19 @@ public struct CredentialEnvironment: Sendable {
     /// Keychain access is explicit: the default reader returns nothing, so a
     /// test environment never escapes to the real login keychain.
     public var keychainReader: @Sendable (String) -> Data?
+    /// Existence check that never reads the secret.
+    public var keychainExists: @Sendable (String) -> Bool
 
     public init(
         homeDirectory: URL,
         environment: [String: String],
-        keychainReader: @escaping @Sendable (String) -> Data? = { _ in nil }
+        keychainReader: @escaping @Sendable (String) -> Data? = { _ in nil },
+        keychainExists: @escaping @Sendable (String) -> Bool = { _ in false }
     ) {
         self.homeDirectory = homeDirectory
         self.environment = environment
         self.keychainReader = keychainReader
+        self.keychainExists = keychainExists
     }
 
     public static var live: CredentialEnvironment {
@@ -28,6 +32,9 @@ public struct CredentialEnvironment: Sendable {
             environment: ProcessInfo.processInfo.environment,
             keychainReader: { service in
                 Credentials.keychainCredential(service: service)
+            },
+            keychainExists: { service in
+                Credentials.keychainItemExists(service: service)
             }
         )
     }
@@ -122,6 +129,28 @@ public enum Credentials {
         return oauth.accessToken
     }
 
+    /// Metadata-only existence check: `security` without `-w` never prints the
+    /// secret, so a status refresh cannot trigger a keychain disclosure.
+    static func keychainItemExists(service: String, timeout: TimeInterval = 3) -> Bool {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/security")
+        process.arguments = ["find-generic-password", "-s", service]
+        process.standardOutput = Pipe()
+        process.standardError = Pipe()
+        let finished = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in finished.signal() }
+        do {
+            try process.run()
+        } catch {
+            return false
+        }
+        if finished.wait(timeout: .now() + timeout) == .timedOut {
+            process.terminate()
+            return false
+        }
+        return process.terminationStatus == 0
+    }
+
     /// Reads a generic password through the system `security` tool, never
     /// through a shell. Returns `nil` on timeout, refusal or missing item.
     static func keychainCredential(service: String, timeout: TimeInterval = 15) -> Data? {
@@ -208,8 +237,16 @@ public enum Credentials {
     }
 
     public static func ollamaAuthentication(
-        environment: CredentialEnvironment
+        environment: CredentialEnvironment,
+        sessionKey: String? = nil,
+        storedKey: String? = nil
     ) throws -> OllamaAuthentication {
+        if let sessionKey, !sessionKey.trimmingCharacters(in: .whitespaces).isEmpty {
+            return .bearer(sessionKey)
+        }
+        if let storedKey, !storedKey.trimmingCharacters(in: .whitespaces).isEmpty {
+            return .bearer(storedKey)
+        }
         if let key = environment.environment["OLLAMA_API_KEY"],
            !key.trimmingCharacters(in: .whitespaces).isEmpty {
             return .bearer(key)

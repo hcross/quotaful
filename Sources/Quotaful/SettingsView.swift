@@ -12,6 +12,9 @@ private enum IconTargetKind: Hashable {
 final class SettingsModel: ObservableObject {
     @Published var draft: AppConfig = .default
     @Published var errorMessage: String?
+    @Published var statuses: [ProviderKind: AuthenticationSource] = [:]
+    @Published var ollamaKey: String = ""
+    @Published var rememberKey: Bool = false
     let store: AppStore
     private var loaded = false
 
@@ -23,6 +26,41 @@ final class SettingsModel: ObservableObject {
         guard !loaded else { return }
         draft = store.config
         loaded = true
+        refreshStatuses()
+    }
+
+    func refreshStatuses() {
+        var next: [ProviderKind: AuthenticationSource] = [:]
+        for provider in draft.providers {
+            next[provider.kind] = store.authenticationSource(for: provider.kind)
+        }
+        statuses = next
+    }
+
+    func connect(_ kind: ProviderKind) {
+        if store.startCLILogin(for: kind) {
+            Task {
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                refreshStatuses()
+            }
+        } else {
+            errorMessage = L10n.format(
+                "auth.cliMissing",
+                store.language,
+                ProviderCLI.loginCommand(for: kind)
+            )
+        }
+    }
+
+    func applyOllamaKey() {
+        store.applyOllamaKey(ollamaKey, remember: rememberKey)
+        ollamaKey = ""
+        refreshStatuses()
+    }
+
+    func clearOllamaKey() {
+        store.clearOllamaKey()
+        refreshStatuses()
     }
 
     /// Returns true when the configuration was written.
@@ -153,8 +191,55 @@ struct SettingsView: View {
                 Text("%").foregroundStyle(.secondary)
                 Spacer()
             }
+
+            authenticationRow(kind: model.draft.providers[index].kind)
         }
         .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private func authenticationRow(kind: ProviderKind) -> some View {
+        let source = model.statuses[kind] ?? .missing
+        HStack(spacing: 6) {
+            Circle()
+                .fill(source == .missing ? Color.orange : Color.green)
+                .frame(width: 6, height: 6)
+            Text(statusText(source))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button(L10n.t("auth.connect", language)) {
+                model.connect(kind)
+            }
+            .controlSize(.small)
+        }
+
+        if kind == .ollamaCloud {
+            HStack(spacing: 6) {
+                SecureField(L10n.t("auth.ollamaKey", language), text: $model.ollamaKey)
+                Toggle(L10n.t("auth.remember", language), isOn: $model.rememberKey)
+                    .toggleStyle(.checkbox)
+                Button(L10n.t("auth.apply", language)) {
+                    model.applyOllamaKey()
+                }
+                .disabled(model.ollamaKey.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button(L10n.t("auth.clear", language)) {
+                    model.clearOllamaKey()
+                }
+            }
+            .controlSize(.small)
+        }
+    }
+
+    private func statusText(_ source: AuthenticationSource) -> String {
+        guard source != .missing else {
+            return L10n.t("auth.missing", language)
+        }
+        return L10n.format(
+            "auth.detected",
+            language,
+            L10n.t("auth.src.\(source.rawValue)", language)
+        )
     }
 
     private func displayNameBinding(_ index: Int) -> Binding<String> {

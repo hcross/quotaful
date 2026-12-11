@@ -26,6 +26,12 @@
 - [x] 2.13 Edit icon slots: add, remove, reorder, target provider or window
 - [x] 2.14 Validate on save, refuse incoherent configurations and show the JSON path
 
+- [x] 2.16 Report each provider's authentication source in the settings window
+- [x] 2.17 Add a connect action that launches the official CLI login in Terminal
+- [x] 2.18 Resolve Ollama credentials as session key, stored key, environment, device key
+- [x] 2.19 Store an Ollama API key in the Keychain only on explicit request
+- [x] 2.20 Refresh providers after a credential change without restarting
+
 ## 3. Provider adapters
 
 - [x] 3.1 Define the `QuotaProviding` contract and the registry, including refusal of unimplemented strategies

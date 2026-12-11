@@ -377,17 +377,23 @@ public struct OllamaCloudProvider: QuotaProviding {
     private let transport: any HTTPTransport
     private let environment: CredentialEnvironment
     private let clock: @Sendable () -> Date
+    private let sessionKey: String?
+    private let storedKey: String?
     private let gate = RateGate(minimumInterval: 6)
 
     public init(
         config: ProviderConfig,
         transport: any HTTPTransport,
         environment: CredentialEnvironment = .live,
+        sessionKey: String? = nil,
+        storedKey: String? = nil,
         clock: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.config = config
         self.transport = transport
         self.environment = environment
+        self.sessionKey = sessionKey
+        self.storedKey = storedKey
         self.clock = clock
     }
 
@@ -413,7 +419,11 @@ public struct OllamaCloudProvider: QuotaProviding {
     private func fetch(at now: Date) async -> ProviderSnapshot {
         let authentication: Credentials.OllamaAuthentication
         do {
-            authentication = try Credentials.ollamaAuthentication(environment: environment)
+            authentication = try Credentials.ollamaAuthentication(
+                environment: environment,
+                sessionKey: sessionKey,
+                storedKey: storedKey
+            )
         } catch {
             return unavailable(ProviderSupport.reason(error), at: now)
         }

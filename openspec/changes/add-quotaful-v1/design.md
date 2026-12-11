@@ -282,6 +282,20 @@ A global `displayBasis` field selects what the whole application shows.
   Gemini CLI / Code Assist endpoint that Antigravity also uses. If Antigravity
   becomes a distinct provider kind, it gets its own entry.
 
+## D14 — Guided CLI authentication
+
+- The settings window reports each provider's credential source and offers a
+  connect action.
+- The connect action runs the provider's official login command in Terminal:
+  `claude`, `gemini`, `ollama signin`. The command is a fixed string from an
+  enum; nothing the user types is interpolated into the script.
+- Reimplementing the providers' OAuth flows in-app was rejected: Claude's flow
+  is undocumented and bound to Anthropic's client id; Google's belongs to the
+  Gemini CLI client. Both carry terms-of-service and stability risks.
+- Ollama has no OAuth2; it keeps API key (session or Keychain) and device key.
+- The only stored secret is an Ollama API key the user explicitly asks to
+  remember, in the macOS Keychain. Every other credential stays in place.
+
 ## Migration
 
 No prior version and no stored data exist. The configuration, history and alert
