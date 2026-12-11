@@ -13,17 +13,21 @@ public struct CredentialEnvironment: Sendable {
     public var keychainReader: @Sendable (String) -> Data?
     /// Existence check that never reads the secret.
     public var keychainExists: @Sendable (String) -> Bool
+    /// Whether a CLI binary resolves on the user's login shell.
+    public var cliExists: @Sendable (String) -> Bool
 
     public init(
         homeDirectory: URL,
         environment: [String: String],
         keychainReader: @escaping @Sendable (String) -> Data? = { _ in nil },
-        keychainExists: @escaping @Sendable (String) -> Bool = { _ in false }
+        keychainExists: @escaping @Sendable (String) -> Bool = { _ in false },
+        cliExists: @escaping @Sendable (String) -> Bool = { _ in false }
     ) {
         self.homeDirectory = homeDirectory
         self.environment = environment
         self.keychainReader = keychainReader
         self.keychainExists = keychainExists
+        self.cliExists = cliExists
     }
 
     public static var live: CredentialEnvironment {
@@ -35,6 +39,9 @@ public struct CredentialEnvironment: Sendable {
             },
             keychainExists: { service in
                 Credentials.keychainItemExists(service: service)
+            },
+            cliExists: { binary in
+                LocalCLI.resolve(binary) != nil
             }
         )
     }

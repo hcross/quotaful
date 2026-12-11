@@ -4,7 +4,7 @@
 
 For each provider, the settings window SHALL display whether a credential is
 detected and through which source: the Claude credentials file, the Claude
-keychain item, the Gemini CLI credentials file, a session Ollama API key, a
+keychain item, the Antigravity CLI, the Gemini CLI credentials file, a session Ollama API key, a
 stored Ollama API key, `OLLAMA_API_KEY`, or the Ollama device key.
 
 #### Scenario: Detected through the Claude file
@@ -20,7 +20,7 @@ stored Ollama API key, `OLLAMA_API_KEY`, or the Ollama device key.
 ### Requirement: Guided CLI login
 
 Each provider entry SHALL offer a connect action that launches the provider's
-official login command in Terminal: `claude`, `gemini`, or `ollama signin`. The
+official login command in Terminal: `claude`, `agy login`, or `ollama signin`. The
 command SHALL be a fixed string from the application; user input MUST NOT be
 interpolated. When the command is not installed, the action SHALL report it and
 MUST NOT launch Terminal.

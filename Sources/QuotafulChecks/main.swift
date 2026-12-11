@@ -384,8 +384,51 @@ do {
 }
 
 checkEqual(ProviderCLI.loginCommand(for: .claudeTeams), "claude", "claude login command")
-checkEqual(ProviderCLI.loginCommand(for: .googleAI), "gemini", "gemini login command")
+checkEqual(ProviderCLI.loginCommand(for: .googleAI), "agy login", "google login command")
 checkEqual(ProviderCLI.loginCommand(for: .ollamaCloud), "ollama signin", "ollama login command")
+
+do {
+    let json = #"{"status":"SUCCESS","command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.72,"reset_time":"2026-12-13T08:06:21Z"},{"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.94,"reset_time":"2026-12-11T13:58:11Z"}]}]}}}"#
+    let provider = GoogleAIProvider(
+        config: ProviderConfig(
+            id: "google-ai",
+            kind: .googleAI,
+            acquisition: AcquisitionStrategy(type: .cli)
+        ),
+        transport: StubTransport([]),
+        environment: makeEnvironment(),
+        cliRunner: StubCLI(result: CLIResult(status: 0, stdout: json, stderr: "")),
+        clock: { now }
+    )
+    let snapshot = await provider.snapshot()
+    checkEqual(snapshot.windows.count, 2, "agy usage produces two windows")
+    checkEqual(snapshot.windows[0].id, "gemini-weekly", "agy bucket id")
+    checkNear(snapshot.windows[0].used, 28, "agy weekly used")
+    checkEqual(
+        snapshot.windows[0].label,
+        "Gemini Models · Weekly Limit Remaining",
+        "agy bucket label"
+    )
+}
+
+do {
+    let provider = GoogleAIProvider(
+        config: ProviderConfig(
+            id: "google-ai",
+            kind: .googleAI,
+            acquisition: AcquisitionStrategy(type: .cli)
+        ),
+        transport: StubTransport([]),
+        environment: makeEnvironment(),
+        cliRunner: StubCLI(result: nil),
+        clock: { now }
+    )
+    let snapshot = await provider.snapshot()
+    check(
+        snapshot.unavailableReason?.contains("agy") == true,
+        "missing agy is reported explicitly"
+    )
+}
 
 await runProviderChecks()
 

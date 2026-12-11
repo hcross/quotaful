@@ -147,7 +147,11 @@ public struct AppConfig: Codable, Sendable, Equatable {
 
     public static let defaultProviders: [ProviderConfig] = [
         ProviderConfig(id: "claude-teams", kind: .claudeTeams),
-        ProviderConfig(id: "google-ai", kind: .googleAI),
+        ProviderConfig(
+            id: "google-ai",
+            kind: .googleAI,
+            acquisition: AcquisitionStrategy(type: .cli)
+        ),
         ProviderConfig(id: "ollama-cloud", kind: .ollamaCloud),
     ]
 

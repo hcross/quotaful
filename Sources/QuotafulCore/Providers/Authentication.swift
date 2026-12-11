@@ -6,6 +6,7 @@ public enum AuthenticationSource: String, Sendable, Equatable, CaseIterable {
     case claudeFile
     case claudeKeychain
     case geminiFile
+    case antigravityCLI
     case ollamaSessionKey
     case ollamaStoredKey
     case ollamaEnvironment
@@ -19,7 +20,7 @@ public enum ProviderCLI {
     public static func loginCommand(for kind: ProviderKind) -> String {
         switch kind {
         case .claudeTeams: return "claude"
-        case .googleAI: return "gemini"
+        case .googleAI: return "agy login"
         case .ollamaCloud: return "ollama signin"
         }
     }
@@ -27,7 +28,7 @@ public enum ProviderCLI {
     public static func binary(for kind: ProviderKind) -> String {
         switch kind {
         case .claudeTeams: return "claude"
-        case .googleAI: return "gemini"
+        case .googleAI: return "agy"
         case .ollamaCloud: return "ollama"
         }
     }
@@ -52,6 +53,7 @@ public enum AuthenticationInspector {
             return .missing
 
         case .googleAI:
+            if environment.cliExists("agy") { return .antigravityCLI }
             guard let data = try? Data(contentsOf: environment.geminiCredentialsURL) else {
                 return .missing
             }

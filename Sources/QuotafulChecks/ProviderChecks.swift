@@ -446,6 +446,11 @@ private func readSSHString(_ data: Data, _ offset: inout Int) -> Data? {
 
 // MARK: - Refresh coordinator
 
+struct StubCLI: CLIRunning {
+    let result: CLIResult?
+    func run(binary: String, arguments: [String]) async -> CLIResult? { result }
+}
+
 private struct FixedProvider: QuotaProviding {
     let id: String
     let displayName: String

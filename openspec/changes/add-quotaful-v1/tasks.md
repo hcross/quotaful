@@ -47,6 +47,7 @@
 - [x] 3.11 Implement concurrent refresh with failure isolation and last-good snapshot retention
 - [x] 3.12 Implement rate-limit handling: 60 s Claude floor, `Retry-After`, backoff without discarding last good values
 - [x] 3.13 Write adapter tests with recorded fixtures: mapping, malformed payload, expired token, missing credential, 429
+- [x] 3.14 Serve Google quota from `agy usage --json` and make `cli` its default acquisition
 
 ## 4. Presentation
 

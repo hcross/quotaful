@@ -296,6 +296,16 @@ A global `displayBasis` field selects what the whole application shows.
 - The only stored secret is an Ollama API key the user explicitly asks to
   remember, in the macOS Keychain. Every other credential stays in place.
 
+## D15 — Google quota from `agy usage`
+
+- The Antigravity CLI exposes `agy usage --json`: groups of buckets with `id`,
+  `name`, `window`, `remaining_fraction` and `reset_time`.
+- Google's default acquisition becomes `cli`, replacing the OAuth endpoint and
+  project resolution. The OAuth `api` path remains available, not default.
+- The binary and arguments are fixed (`agy`, `usage`, `--json`) and resolved
+  through the user's login shell.
+- The login command becomes `agy login`.
+
 ## Migration
 
 No prior version and no stored data exist. The configuration, history and alert

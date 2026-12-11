@@ -14,7 +14,7 @@ asynchronous `snapshot()` operation that MUST NOT throw.
 ### Requirement: Acquisition taxonomy
 
 Every provider entry SHALL declare exactly one acquisition strategy among
-`api`, `local-log`, `web-session` and `manual`. An adapter SHALL implement only
+`api`, `cli`, `local-log`, `web-session` and `manual`. An adapter SHALL implement only
 the strategies it can honour and MUST return an actionable reason for the
 others.
 
@@ -97,7 +97,10 @@ instant.
 
 The Google adapter SHALL call the Gemini CLI quota endpoint
 `POST https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota` with
-the ambient OAuth token and the resolved project identifier. It SHALL map each
+the ambient OAuth token and the resolved project identifier.
+
+When `acquisition.type` is `cli`, the adapter SHALL run `agy usage --json` and
+map every bucket's `remaining_fraction` to a window. It SHALL map each
 returned quota bucket to a window whose `used` is `(1 − remainingFraction) × 100`,
 `limit` is `100`, `unit` is `"%"`, and `resetsAt` is the bucket reset instant.
 
@@ -105,6 +108,16 @@ returned quota bucket to a window whose `used` is `(1 − remainingFraction) × 
 
 - **WHEN** a bucket reports `remainingFraction: 0.40` and a reset instant
 - **THEN** the adapter emits a window at `60%` used with that reset instant
+
+#### Scenario: `agy usage` mapped
+
+- **WHEN** `agy usage --json` returns a bucket with `id: "gemini-weekly"` and `remaining_fraction: 0.72`
+- **THEN** the adapter emits a window at `28%` used with that identifier and the bucket reset instant
+
+#### Scenario: `agy` missing
+
+- **WHEN** the `agy` binary is not found
+- **THEN** the adapter reports that `agy` is missing and suggests `agy login`
 
 #### Scenario: No project identifier
 

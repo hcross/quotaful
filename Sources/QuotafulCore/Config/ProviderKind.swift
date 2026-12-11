@@ -25,6 +25,8 @@ public enum ProviderKind: String, Codable, Sendable, CaseIterable {
 
 public enum AcquisitionType: String, Codable, Sendable, CaseIterable {
     case api
+    /// Runs a command from the provider's own CLI and parses its output.
+    case cli
     case localLog = "local-log"
     case webSession = "web-session"
     case manual

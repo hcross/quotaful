@@ -70,6 +70,11 @@ public struct ClaudeTeamsProvider: QuotaProviding {
             return manualSnapshot(from: config, at: now)
         case .api:
             return await fetch(at: now)
+        case .cli:
+            return unavailable(
+                "The Claude CLI exposes no usage command. Set `acquisition.type` to `api`.",
+                at: now
+            )
         case .localLog:
             return unavailable(
                 "Claude usage is read from the OAuth usage endpoint, not from local logs. Set `acquisition.type` to `api`.",
@@ -119,6 +124,7 @@ public struct ClaudeTeamsProvider: QuotaProviding {
         }
     }
 
+    /// Official path: `agy usage --json`, no OAuth endpoint and no project.
     private func map(_ response: HTTPResponse, at now: Date) async -> ProviderSnapshot {
         guard (200..<300).contains(response.status) else {
             switch response.status {
@@ -239,6 +245,7 @@ public struct GoogleAIProvider: QuotaProviding {
     public let config: ProviderConfig
     private let transport: any HTTPTransport
     private let environment: CredentialEnvironment
+    private let cliRunner: any CLIRunning
     private let clock: @Sendable () -> Date
     private let gate = RateGate(minimumInterval: 30)
 
@@ -246,11 +253,13 @@ public struct GoogleAIProvider: QuotaProviding {
         config: ProviderConfig,
         transport: any HTTPTransport,
         environment: CredentialEnvironment = .live,
+        cliRunner: any CLIRunning = LocalCLI(),
         clock: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.config = config
         self.transport = transport
         self.environment = environment
+        self.cliRunner = cliRunner
         self.clock = clock
     }
 
@@ -266,6 +275,8 @@ public struct GoogleAIProvider: QuotaProviding {
             return manualSnapshot(from: config, at: now)
         case .api:
             return await fetch(at: now)
+        case .cli:
+            return await fetchViaCLI(at: now)
         case .localLog:
             return unavailable("No local usage log is defined for Google AI.", at: now)
         case .webSession:
@@ -312,6 +323,79 @@ public struct GoogleAIProvider: QuotaProviding {
         } catch {
             return unavailable("Google request failed: \(error.localizedDescription)", at: now)
         }
+    }
+
+    /// Official path: `agy usage --json`, no OAuth endpoint and no project.
+    private func fetchViaCLI(at now: Date) async -> ProviderSnapshot {
+        guard
+            let result = await cliRunner.run(
+                binary: ProviderCLI.binary(for: .googleAI),
+                arguments: ["usage", "--json"]
+            )
+        else {
+            return unavailable(
+                "The `agy` CLI was not found or did not answer. Run `agy login`.",
+                at: now
+            )
+        }
+        guard result.succeeded else {
+            return unavailable(
+                "`agy usage` failed (status \(result.status)). Run `agy login`.",
+                at: now
+            )
+        }
+
+        struct Response: Decodable {
+            struct Command: Decodable { let data: Payload? }
+            struct Payload: Decodable { let groups: [Group]? }
+            struct Group: Decodable {
+                let name: String?
+                let buckets: [Bucket]?
+            }
+            struct Bucket: Decodable {
+                let id: String?
+                let name: String?
+                let window: String?
+                let remaining_fraction: Double?
+                let reset_time: String?
+            }
+            let status: String?
+            let command: Command?
+        }
+
+        guard
+            let payload = try? JSONDecoder().decode(
+                Response.self,
+                from: Data(result.stdout.utf8)
+            ),
+            (payload.status ?? "SUCCESS").uppercased() == "SUCCESS"
+        else {
+            return unavailable("`agy usage` returned an unreadable payload.", at: now)
+        }
+
+        var windows: [QuotaWindow] = []
+        for group in payload.command?.data?.groups ?? [] {
+            for bucket in group.buckets ?? [] {
+                guard let remaining = bucket.remaining_fraction else { continue }
+                let parts = [group.name, bucket.name ?? bucket.window].compactMap { $0 }
+                let label = parts.isEmpty ? "Quota" : parts.joined(separator: " · ")
+                windows.append(
+                    QuotaWindow(
+                        id: bucket.id ?? ProviderSupport.slug(label),
+                        label: label,
+                        used: (1 - min(1, max(0, remaining))) * 100,
+                        limit: 100,
+                        unit: "%",
+                        resetsAt: ISO8601.parse(bucket.reset_time)
+                    )
+                )
+            }
+        }
+
+        guard !windows.isEmpty else {
+            return unavailable("`agy usage` reported no quota bucket.", at: now)
+        }
+        return ready(windows, at: now)
     }
 
     private func map(_ response: HTTPResponse, at now: Date) async -> ProviderSnapshot {
@@ -409,6 +493,11 @@ public struct OllamaCloudProvider: QuotaProviding {
             return manualSnapshot(from: config, at: now)
         case .api:
             return await fetch(at: now)
+        case .cli:
+            return unavailable(
+                "The Ollama CLI exposes no usage command. Use `api` or `manual`.",
+                at: now
+            )
         case .localLog:
             return unavailable("Ollama Cloud has no local usage log.", at: now)
         case .webSession:
@@ -464,6 +553,7 @@ public struct OllamaCloudProvider: QuotaProviding {
         }
     }
 
+    /// Official path: `agy usage --json`, no OAuth endpoint and no project.
     private func map(_ response: HTTPResponse, at now: Date) async -> ProviderSnapshot {
         guard (200..<300).contains(response.status) else {
             switch response.status {
