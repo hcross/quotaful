@@ -29,9 +29,9 @@ struct Wedge: Shape {
     }
 }
 
-/// The circular quota gauge: a grey disc, a sector for the selected basis, an
-/// optional smaller sector for the 5-hour window, and up to two rims for the
-/// extra allowances.
+/// The circular quota gauge: grey disc, weekly sector on the outer ring, an
+/// optional smaller 5-hour sector in the centre, and up to two thin rims flush
+/// against the disc for the extra allowances.
 struct QuotaPie: View {
     let fraction: Double?
     let innerFraction: Double?
@@ -40,45 +40,47 @@ struct QuotaPie: View {
     var rims: [Double] = []
     var size: CGFloat = 18
 
+    private let rimWidth: CGFloat = 1.5
+    private let rimSpacing: CGFloat = 2.5
+
     var body: some View {
         let rimCount = min(2, rims.count)
-        let inset = CGFloat(rimCount) * 4
-        let base = size - inset
+        let overall = rimCount == 0
+            ? size
+            : size + 2 * rimWidth + CGFloat(rimCount - 1) * rimSpacing
 
         ZStack {
-            ForEach(0..<rimCount, id: \.self) { index in
-                Circle()
-                    .trim(from: 0, to: min(1, max(0, rims[index])))
-                    .stroke(
-                        QuotaPalette.rim(index),
-                        style: StrokeStyle(lineWidth: 2, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .frame(
-                        width: size - CGFloat(index) * 4,
-                        height: size - CGFloat(index) * 4
-                    )
-            }
-
             ZStack {
                 Circle().fill(Color.gray.opacity(0.22))
                 if let fraction {
                     Wedge(fraction: fraction)
                         .fill(colour)
-                        .padding(1)
+                        .padding(0.5)
                 }
                 if let innerFraction {
                     Circle()
                         .fill(Color(nsColor: .windowBackgroundColor))
-                        .frame(width: base * 0.66, height: base * 0.66)
+                        .frame(width: size * 0.62, height: size * 0.62)
                     Wedge(fraction: innerFraction)
                         .fill(innerColour)
-                        .frame(width: base * 0.58, height: base * 0.58)
+                        .frame(width: size * 0.54, height: size * 0.54)
                 }
             }
-            .frame(width: base, height: base)
+            .frame(width: size, height: size)
+
+            ForEach(0..<rimCount, id: \.self) { index in
+                let diameter = size + rimWidth + CGFloat(index) * rimSpacing
+                Circle()
+                    .trim(from: 0, to: min(1, max(0, rims[index])))
+                    .stroke(
+                        QuotaPalette.rim(index),
+                        style: StrokeStyle(lineWidth: rimWidth, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: diameter, height: diameter)
+            }
         }
-        .frame(width: size, height: size)
+        .frame(width: overall, height: overall)
         .accessibilityHidden(true)
     }
 }
