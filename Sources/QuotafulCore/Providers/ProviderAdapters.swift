@@ -12,7 +12,6 @@ enum ProviderEndpoints {
 enum ProviderSupport {
     static func reason(_ error: Error) -> String {
         if let credential = error as? CredentialError { return credential.message }
-        if let deviceKey = error as? OllamaDeviceKeyError { return deviceKey.message }
         return error.localizedDescription
     }
 
@@ -328,8 +327,9 @@ public struct GoogleAIProvider: QuotaProviding {
     /// Official path: `agy usage --json`, no OAuth endpoint and no project.
     private func fetchViaCLI(at now: Date) async -> ProviderSnapshot {
         guard
+            let binary = ProviderCLI.binary(for: .googleAI),
             let result = await cliRunner.run(
-                binary: ProviderCLI.binary(for: .googleAI),
+                binary: binary,
                 arguments: ["usage", "--json"]
             )
         else {
@@ -506,9 +506,9 @@ public struct OllamaCloudProvider: QuotaProviding {
     }
 
     private func fetch(at now: Date) async -> ProviderSnapshot {
-        let authentication: Credentials.OllamaAuthentication
+        let apiKey: String
         do {
-            authentication = try Credentials.ollamaAuthentication(
+            apiKey = try Credentials.ollamaAPIKey(
                 environment: environment,
                 sessionKey: sessionKey,
                 storedKey: storedKey
@@ -533,16 +533,7 @@ public struct OllamaCloudProvider: QuotaProviding {
             url: url,
             headers: ["Accept": "application/json"]
         )
-        switch authentication {
-        case .bearer(let key):
-            request.headers["Authorization"] = "Bearer \(key)"
-        case .deviceKey(let key):
-            do {
-                request = try key.signedRequest(request, at: now)
-            } catch {
-                return unavailable(ProviderSupport.reason(error), at: now)
-            }
-        }
+        request.headers["Authorization"] = "Bearer \(apiKey)"
         await gate.recordCall(at: now)
 
         do {
@@ -559,7 +550,7 @@ public struct OllamaCloudProvider: QuotaProviding {
             switch response.status {
             case 401, 403:
                 return unavailable(
-                    "Ollama rejected the credential. Export OLLAMA_API_KEY or run `ollama signin`.",
+                    "Ollama rejected the API key. Create a new key at https://ollama.com/settings/keys.",
                     at: now
                 )
             case 429:

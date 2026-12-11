@@ -383,9 +383,9 @@ do {
     )
 }
 
-checkEqual(ProviderCLI.loginCommand(for: .claudeTeams), "claude", "claude login command")
-checkEqual(ProviderCLI.loginCommand(for: .googleAI), "agy login", "google login command")
-checkEqual(ProviderCLI.loginCommand(for: .ollamaCloud), "ollama signin", "ollama login command")
+check(ProviderCLI.loginCommand(for: .claudeTeams) == "claude", "claude login command")
+check(ProviderCLI.loginCommand(for: .googleAI) == "agy login", "google login command")
+checkNil(ProviderCLI.loginCommand(for: .ollamaCloud), "ollama has no login command")
 
 do {
     let json = #"{"status":"SUCCESS","command":{"data":{"groups":[{"name":"Gemini Models","buckets":[{"id":"gemini-weekly","name":"Weekly Limit Remaining","window":"weekly","remaining_fraction":0.72,"reset_time":"2026-12-13T08:06:21Z"},{"id":"gemini-5h","name":"Five Hour Limit Remaining","window":"5h","remaining_fraction":0.94,"reset_time":"2026-12-11T13:58:11Z"}]}]}}}"#

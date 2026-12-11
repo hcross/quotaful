@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import AppKit
 import Foundation
 import QuotafulCore
 
@@ -9,7 +10,7 @@ import QuotafulCore
 /// does interactively (asdf shims, Homebrew, local bins).
 enum CLILogin {
     static func isInstalled(_ kind: ProviderKind) -> Bool {
-        let binary = ProviderCLI.binary(for: kind)
+        guard let binary = ProviderCLI.binary(for: kind) else { return false }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/zsh")
         process.arguments = ["-lc", "command -v \(binary)"]
@@ -27,7 +28,7 @@ enum CLILogin {
     }
 
     static func launch(_ kind: ProviderKind) {
-        let command = ProviderCLI.loginCommand(for: kind)
+        guard let command = ProviderCLI.loginCommand(for: kind) else { return }
         let script = """
         tell application "Terminal" to activate
         tell application "Terminal" to do script "\(command)"
@@ -36,5 +37,11 @@ enum CLILogin {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
         process.arguments = ["-e", script]
         try? process.run()
+    }
+
+    static func openOllamaKeys() {
+        if let url = ProviderCLI.ollamaAPIKeys {
+            NSWorkspace.shared.open(url)
+        }
     }
 }

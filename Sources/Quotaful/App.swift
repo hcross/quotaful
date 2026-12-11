@@ -138,6 +138,10 @@ final class AppStore: ObservableObject {
         return true
     }
 
+    func openOllamaKeys() {
+        CLILogin.openOllamaKeys()
+    }
+
     func applyOllamaKey(_ key: String, remember: Bool) {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         ollamaSessionKey = trimmed.isEmpty ? nil : trimmed

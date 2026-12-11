@@ -238,34 +238,29 @@ public enum Credentials {
 
     // MARK: - Ollama
 
-    public enum OllamaAuthentication: Sendable {
-        case bearer(String)
-        case deviceKey(OllamaDeviceKey)
-    }
-
-    public static func ollamaAuthentication(
+    /// Ollama Cloud's balance endpoint accepts an API key only; the device key
+    /// is rejected with `401 invalid credentials` (verified against the live
+    /// service). A device key remains usable for model calls, not for balance.
+    public static func ollamaAPIKey(
         environment: CredentialEnvironment,
         sessionKey: String? = nil,
         storedKey: String? = nil
-    ) throws -> OllamaAuthentication {
+    ) throws -> String {
         if let sessionKey, !sessionKey.trimmingCharacters(in: .whitespaces).isEmpty {
-            return .bearer(sessionKey)
+            return sessionKey
         }
         if let storedKey, !storedKey.trimmingCharacters(in: .whitespaces).isEmpty {
-            return .bearer(storedKey)
+            return storedKey
         }
         if let key = environment.environment["OLLAMA_API_KEY"],
            !key.trimmingCharacters(in: .whitespaces).isEmpty {
-            return .bearer(key)
+            return key
         }
-        let url = environment.ollamaDeviceKeyURL
-        guard let data = try? Data(contentsOf: url) else {
-            throw CredentialError(
-                "No Ollama credential: export OLLAMA_API_KEY or run `ollama signin` "
-                + "(expected \(displayPath(url)))."
-            )
-        }
-        return .deviceKey(try OllamaDeviceKey.parse(pem: data))
+        throw CredentialError(
+            "Ollama Cloud balance requires an API key. Create one at "
+                + "https://ollama.com/settings/keys and paste it in Settings, "
+                + "or export OLLAMA_API_KEY."
+        )
     }
 
     static func displayPath(_ url: URL) -> String {

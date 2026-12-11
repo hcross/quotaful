@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
-import CryptoKit
 import QuotafulCore
 
 actor StubTransport: HTTPTransport {
@@ -356,92 +355,6 @@ func runProviderChecks() async {
 
     await runCoordinatorChecks()
 
-    // MARK: Ollama device key
-
-    do {
-        let pem = makeOpenSSHPrivateKey()
-        let key: OllamaDeviceKey
-        do {
-            key = try OllamaDeviceKey.parse(pem: Data(pem.pem.utf8))
-            check(true, "device key parses")
-        } catch {
-            check(false, "device key parses: \(error)")
-            return
-        }
-
-        let base = URL(string: "https://ollama.com/api/balance?x=1")
-        guard let base else {
-            check(false, "device key test URL")
-            return
-        }
-        do {
-            let signed = try key.signedAuthorization(method: "GET", url: base, at: clockDate)
-            check(
-                signed.url.query(percentEncoded: true)?.contains("ts=") == true,
-                "device key adds ts to the query"
-            )
-            check(
-                !signed.authorization.hasPrefix("Bearer"),
-                "device key authorization has no Bearer prefix"
-            )
-            let parts = signed.authorization.split(separator: ":", maxSplits: 1)
-            checkEqual(parts.count, 2, "device key authorization has the public:signature shape")
-
-            if parts.count == 2, let blob = Data(base64Encoded: String(parts[1])) {
-                var offset = 0
-                let algorithm = readSSHString(blob, &offset)
-                let publicBytes = readSSHString(blob, &offset)
-                let signature = readSSHString(blob, &offset)
-                checkEqual(
-                    algorithm.map { String(decoding: $0, as: UTF8.self) },
-                    "ssh-ed25519",
-                    "device key blob names the algorithm"
-                )
-
-                let path = signed.url.path(percentEncoded: true)
-                let query = signed.url.query(percentEncoded: true).map { "?" + $0 } ?? ""
-                let payload = Data("GET,\(path)\(query)".utf8)
-                if let publicBytes, let signature {
-                    let publicKey = try? Curve25519.Signing.PublicKey(rawRepresentation: publicBytes)
-                    check(
-                        publicKey?.isValidSignature(signature, for: payload) == true,
-                        "device key signature verifies"
-                    )
-                } else {
-                    check(false, "device key blob is complete")
-                }
-            } else {
-                check(false, "device key signature blob decodes")
-            }
-        } catch {
-            check(false, "device key signing: \(error)")
-        }
-    }
-
-    do {
-        let encrypted = makeOpenSSHPrivateKey(cipher: "aes256-ctr")
-        do {
-            _ = try OllamaDeviceKey.parse(pem: Data(encrypted.pem.utf8))
-            check(false, "encrypted device key is refused")
-        } catch let error as OllamaDeviceKeyError {
-            check(
-                error.message.contains("encrypted"),
-                "encrypted device key is refused with a reason"
-            )
-        } catch {
-            check(false, "encrypted device key raised an unexpected error")
-        }
-    }
-}
-
-private func readSSHString(_ data: Data, _ offset: inout Int) -> Data? {
-    guard offset >= 0, offset + 4 <= data.count else { return nil }
-    let length = data[offset..<(offset + 4)].reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
-    offset += 4
-    guard offset + Int(length) <= data.count else { return nil }
-    let value = Data(data[offset..<(offset + Int(length))])
-    offset += Int(length)
-    return value
 }
 
 // MARK: - Refresh coordinator
@@ -497,60 +410,4 @@ private func runCoordinatorChecks() async {
     checkEqual(mixed.count, 2, "one failure does not hide the other provider")
     checkEqual(mixed[0].providerID, "p", "provider order is preserved")
     checkEqual(mixed[1].providerID, "q", "second provider order is preserved")
-}
-
-// MARK: - OpenSSH test key construction
-
-private func bigEndian(_ value: UInt32) -> Data {
-    var value = value.bigEndian
-    return withUnsafeBytes(of: &value) { Data($0) }
-}
-
-private func sshString(_ value: Data) -> Data {
-    bigEndian(UInt32(value.count)) + value
-}
-
-private func sshString(_ value: String) -> Data {
-    sshString(Data(value.utf8))
-}
-
-private func makeOpenSSHPrivateKey(
-    cipher: String = "none"
-) -> (pem: String, publicKey: Curve25519.Signing.PublicKey) {
-    let key = Curve25519.Signing.PrivateKey()
-    let seed = key.rawRepresentation
-    let publicKey = key.publicKey.rawRepresentation
-    let secret = seed + publicKey
-
-    var privateBody = Data()
-    privateBody.append(bigEndian(0x1234_5678))
-    privateBody.append(bigEndian(0x1234_5678))
-    privateBody.append(sshString("ssh-ed25519"))
-    privateBody.append(sshString(publicKey))
-    privateBody.append(sshString(secret))
-    privateBody.append(sshString(""))
-    var padding: UInt8 = 1
-    while privateBody.count % 8 != 0 {
-        privateBody.append(padding)
-        padding += 1
-    }
-
-    let publicKeyBlob = sshString("ssh-ed25519") + sshString(publicKey)
-
-    var blob = Data()
-    blob.append(Data("openssh-key-v1\u{0}".utf8))
-    blob.append(sshString(cipher))
-    blob.append(sshString("none"))
-    blob.append(sshString(""))
-    blob.append(bigEndian(1))
-    blob.append(sshString(publicKeyBlob))
-    blob.append(sshString(privateBody))
-
-    let base64 = blob.base64EncodedString(options: [.lineLength64Characters])
-    let pem = """
-    -----BEGIN OPENSSH PRIVATE KEY-----
-    \(base64)
-    -----END OPENSSH PRIVATE KEY-----
-    """
-    return (pem, key.publicKey)
 }

@@ -10,26 +10,28 @@ public enum AuthenticationSource: String, Sendable, Equatable, CaseIterable {
     case ollamaSessionKey
     case ollamaStoredKey
     case ollamaEnvironment
-    case ollamaDeviceKey
     case missing
 }
 
 public enum ProviderCLI {
-    /// The official login command for a provider. Fixed strings only, never
-    /// built from user input.
-    public static func loginCommand(for kind: ProviderKind) -> String {
+    /// Ollama's balance endpoint takes an API key only; the key page is the
+    /// connection entry point for that provider.
+    public static let ollamaAPIKeys = URL(string: "https://ollama.com/settings/keys")
+
+    /// The official login command, or `nil` when the provider has none.
+    public static func loginCommand(for kind: ProviderKind) -> String? {
         switch kind {
         case .claudeTeams: return "claude"
         case .googleAI: return "agy login"
-        case .ollamaCloud: return "ollama signin"
+        case .ollamaCloud: return nil
         }
     }
 
-    public static func binary(for kind: ProviderKind) -> String {
+    public static func binary(for kind: ProviderKind) -> String? {
         switch kind {
         case .claudeTeams: return "claude"
         case .googleAI: return "agy"
-        case .ollamaCloud: return "ollama"
+        case .ollamaCloud: return nil
         }
     }
 }
@@ -70,10 +72,6 @@ public enum AuthenticationInspector {
             if let storedKey, !storedKey.isEmpty { return .ollamaStoredKey }
             if let key = environment.environment["OLLAMA_API_KEY"], !key.isEmpty {
                 return .ollamaEnvironment
-            }
-            if let data = try? Data(contentsOf: environment.ollamaDeviceKeyURL),
-               (try? OllamaDeviceKey.parse(pem: data)) != nil {
-                return .ollamaDeviceKey
             }
             return .missing
         }

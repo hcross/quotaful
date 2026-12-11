@@ -32,22 +32,17 @@ MUST NOT prompt for, collect or store one.
 |---|---|
 | Claude Teams | `~/.claude/.credentials.json`, key `claudeAiOauth.accessToken` |
 | Google AI | `~/.gemini/oauth_creds.json`, key `access_token` |
-| Ollama Cloud | `OLLAMA_API_KEY` when set, otherwise the device key `~/.ollama/id_ed25519` |
+| Ollama Cloud | a session key, a stored key, or `OLLAMA_API_KEY` (balance requires an API key) |
 
 #### Scenario: Credential file missing
 
 - **WHEN** `~/.claude/.credentials.json` does not exist
 - **THEN** the Claude adapter reports an actionable reason naming the file and the command that recreates it
 
-#### Scenario: Environment variable missing but device key present
+#### Scenario: No Ollama credential
 
-- **WHEN** `OLLAMA_API_KEY` is unset and `~/.ollama/id_ed25519` exists
-- **THEN** the Ollama adapter signs the request with the device key instead of failing
-
-#### Scenario: No Ollama credential at all
-
-- **WHEN** `OLLAMA_API_KEY` is unset and `~/.ollama/id_ed25519` does not exist
-- **THEN** the Ollama adapter reports both paths and the `ollama signin` command
+- **WHEN** no session, stored or environment key exists
+- **THEN** the Ollama adapter reports that the balance requires an API key and names the keys page
 
 ### Requirement: Credential confidentiality
 
@@ -141,30 +136,21 @@ credit-based balances.
 - **WHEN** the response reports `included.balance_usd` and `included.allowance_usd`
 - **THEN** the adapter emits one window with `unit: "USD"`, `limit` equal to the allowance and `used` equal to allowance minus balance, with the period end as reset instant
 
-### Requirement: Ollama device-key signing
+### Requirement: Ollama balance requires an API key
 
-When `OLLAMA_API_KEY` is absent, the Ollama adapter SHALL sign each request with
-the device key at `~/.ollama/id_ed25519`.
+The Ollama adapter SHALL authenticate `GET https://ollama.com/api/balance` with
+a bearer API key only. A device key MUST NOT be used for this endpoint: it is
+rejected with `401 invalid credentials`, verified against the live service.
 
-- Parse the unencrypted OpenSSH `openssh-key-v1` Ed25519 key. An encrypted key
-  or a non-Ed25519 algorithm SHALL yield an actionable reason.
-- Append `ts`, equal to the current Unix time in seconds, to the query string.
-- Sign the UTF-8 bytes of `<METHOD>,<request URI>`, the URI including the `ts`
-  parameter.
-- Build an SSH signature blob containing the `ssh-ed25519` algorithm name, the
-  32-byte public key and the 64-byte signature, each length-prefixed.
-- Send `Authorization: <base64 public key blob>:<base64 signature blob>`, with
-  no `Bearer` prefix.
+#### Scenario: Missing key
 
-#### Scenario: Signed request shape
+- **WHEN** no API key is available for Ollama
+- **THEN** the adapter reports that the balance requires an API key and names the keys page
 
-- **WHEN** the adapter issues `GET https://ollama.com/api/balance` without an API key
-- **THEN** the query carries `ts`, the signed bytes are `GET,/api/balance?ts=…`, and the header is `<public key>:<signature>` without `Bearer`
+#### Scenario: Rejected key
 
-#### Scenario: Encrypted device key
-
-- **WHEN** `~/.ollama/id_ed25519` is passphrase-protected or uses another algorithm
-- **THEN** the adapter reports that an unencrypted Ed25519 key is required and suggests `ollama signin`
+- **WHEN** the endpoint answers `401`
+- **THEN** the adapter reports that the key was rejected and points to the keys page
 
 ### Requirement: Manual acquisition
 

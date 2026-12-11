@@ -60,6 +60,7 @@ public enum L10n {
             "auth.detected": "Detected: %@",
             "auth.missing": "No credential detected",
             "auth.connect": "Sign in via CLI",
+            "auth.createKey": "Create an API key",
             "auth.cliMissing": "Command not found: %@",
             "auth.ollamaKey": "API key",
             "auth.remember": "Remember in Keychain",
@@ -72,8 +73,7 @@ public enum L10n {
             "auth.src.ollamaSessionKey": "session API key",
             "auth.src.ollamaStoredKey": "stored API key",
             "auth.src.ollamaEnvironment": "OLLAMA_API_KEY",
-            "auth.src.ollamaDeviceKey": "device key",
-            "auth.src.missing": "",
+                        "auth.src.missing": "",
         ],
         .fr: [
             "tagline": "Never run empty.",
@@ -119,6 +119,7 @@ public enum L10n {
             "auth.detected": "Détecté : %@",
             "auth.missing": "Aucun identifiant détecté",
             "auth.connect": "Se connecter via le CLI",
+            "auth.createKey": "Créer une clé API",
             "auth.cliMissing": "Commande introuvable : %@",
             "auth.ollamaKey": "Clé API",
             "auth.remember": "Mémoriser dans le trousseau",
@@ -131,8 +132,7 @@ public enum L10n {
             "auth.src.ollamaSessionKey": "clé API de session",
             "auth.src.ollamaStoredKey": "clé API mémorisée",
             "auth.src.ollamaEnvironment": "OLLAMA_API_KEY",
-            "auth.src.ollamaDeviceKey": "clé de dispositif",
-            "auth.src.missing": "",
+                        "auth.src.missing": "",
         ],
     ]
 

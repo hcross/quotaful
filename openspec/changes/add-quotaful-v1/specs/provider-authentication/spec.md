@@ -20,10 +20,15 @@ stored Ollama API key, `OLLAMA_API_KEY`, or the Ollama device key.
 ### Requirement: Guided CLI login
 
 Each provider entry SHALL offer a connect action that launches the provider's
-official login command in Terminal: `claude`, `agy login`, or `ollama signin`. The
+official login command in Terminal: `claude` or `agy login`. Ollama has no login command for balance; its entry point is the API key page. The
 command SHALL be a fixed string from the application; user input MUST NOT be
 interpolated. When the command is not installed, the action SHALL report it and
 MUST NOT launch Terminal.
+
+#### Scenario: Ollama opens the keys page
+
+- **WHEN** the user triggers the Ollama action
+- **THEN** the API key page opens instead of Terminal
 
 #### Scenario: Launch the Claude login
 

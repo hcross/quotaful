@@ -47,7 +47,7 @@ final class SettingsModel: ObservableObject {
             errorMessage = L10n.format(
                 "auth.cliMissing",
                 store.language,
-                ProviderCLI.loginCommand(for: kind)
+                ProviderCLI.loginCommand(for: kind) ?? kind.defaultDisplayName
             )
         }
     }
@@ -208,10 +208,17 @@ struct SettingsView: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             Spacer()
-            Button(L10n.t("auth.connect", language)) {
-                model.connect(kind)
+            if kind == .ollamaCloud {
+                Button(L10n.t("auth.createKey", language)) {
+                    store.openOllamaKeys()
+                }
+                .controlSize(.small)
+            } else {
+                Button(L10n.t("auth.connect", language)) {
+                    model.connect(kind)
+                }
+                .controlSize(.small)
             }
-            .controlSize(.small)
         }
 
         if kind == .ollamaCloud {

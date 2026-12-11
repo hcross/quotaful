@@ -41,13 +41,13 @@
 - [x] 3.5 Implement the Claude adapter: request shape, headers, mapping of 5-hour and weekly windows, model-scoped windows, expired-token reason
 - [x] 3.6 Implement the Google adapter: project resolution, request shape, bucket mapping, missing-project reason
 - [x] 3.7 Implement the Ollama adapter: bearer mode, session and weekly shapes, credit shape, both response variants
-- [x] 3.8 Implement the Ollama device-key mode: OpenSSH `openssh-key-v1` parsing, `ts` injection, `METHOD,URI` signing with CryptoKit, SSH signature blob, authorization header
-- [x] 3.9 Refuse encrypted or non-Ed25519 device keys with an actionable reason
+- [x] 3.8 (removed) Device-key signing for `balance`: rejected by the live endpoint with 401; the primitive and its tests were deleted
 - [x] 3.10 Implement the manual acquisition path and its empty-configuration reason
 - [x] 3.11 Implement concurrent refresh with failure isolation and last-good snapshot retention
 - [x] 3.12 Implement rate-limit handling: 60 s Claude floor, `Retry-After`, backoff without discarding last good values
 - [x] 3.13 Write adapter tests with recorded fixtures: mapping, malformed payload, expired token, missing credential, 429
 - [x] 3.14 Serve Google quota from `agy usage --json` and make `cli` its default acquisition
+- [x] 3.15 Require an API key for the Ollama balance and link the keys page
 
 ## 4. Presentation
 
