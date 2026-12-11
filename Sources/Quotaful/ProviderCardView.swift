@@ -10,7 +10,12 @@ struct ProviderCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: state.symbol)
+                ProviderMark(
+                    kind: state.kind,
+                    symbol: state.symbol,
+                    size: 16,
+                    template: false
+                )
                 Text(state.displayName)
                     .font(.subheadline.weight(.semibold))
                 Spacer()

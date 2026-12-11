@@ -59,6 +59,7 @@ public struct ClaudeTeamsProvider: QuotaProviding {
     }
 
     public var id: String { config.id }
+    public var kind: ProviderKind { config.kind }
     public var displayName: String { config.resolvedDisplayName }
     public var symbol: String { config.resolvedSymbol }
 
@@ -254,6 +255,7 @@ public struct GoogleAIProvider: QuotaProviding {
     }
 
     public var id: String { config.id }
+    public var kind: ProviderKind { config.kind }
     public var displayName: String { config.resolvedDisplayName }
     public var symbol: String { config.resolvedSymbol }
 
@@ -390,6 +392,7 @@ public struct OllamaCloudProvider: QuotaProviding {
     }
 
     public var id: String { config.id }
+    public var kind: ProviderKind { config.kind }
     public var displayName: String { config.resolvedDisplayName }
     public var symbol: String { config.resolvedSymbol }
 

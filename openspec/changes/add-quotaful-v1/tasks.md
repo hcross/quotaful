@@ -89,6 +89,7 @@
 - [ ] 7.4 Create the Homebrew tap and the cask, documenting the Gatekeeper behaviour for manual installs
 - [ ] 7.5 Document the source build with Command Line Tools only
 - [ ] 7.6 Add gitmoji commit convention to `AGENTS.md` and keep `CHANGELOG.md` current
+- [ ] 7.7 Credit the brand icon sources and trademarks in `assets/icons/NOTICE.md` and the README
 
 ## 8. Verification
 

@@ -3,6 +3,7 @@ import Foundation
 
 public protocol QuotaProviding: Sendable {
     var id: String { get }
+    var kind: ProviderKind { get }
     var displayName: String { get }
     var symbol: String { get }
     func snapshot() async -> ProviderSnapshot

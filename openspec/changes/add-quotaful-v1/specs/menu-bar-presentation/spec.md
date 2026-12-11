@@ -136,6 +136,29 @@ state without blocking the rest of the content.
 - **WHEN** the configuration enables no provider
 - **THEN** the popover explains that a provider must be enabled
 
+### Requirement: Provider marks
+
+The menu bar chips and the provider cards SHALL use the provider's bundled brand
+mark when one is available: the monochrome template in the menu bar, the colour
+variant in the popover. When no mark is bundled, the SF Symbol named by the
+provider SHALL be used instead. Brand marks identify their owners and SHALL be
+credited in the repository.
+
+#### Scenario: Colour mark in the popover
+
+- **WHEN** a provider card is rendered
+- **THEN** the colour brand mark is displayed
+
+#### Scenario: Template mark in the menu bar
+
+- **WHEN** a provider chip is rendered
+- **THEN** the monochrome template is displayed and follows the menu bar tint
+
+#### Scenario: Missing mark
+
+- **WHEN** a provider has no bundled mark
+- **THEN** its SF Symbol is displayed
+
 ### Requirement: Display basis rendering
 
 The menu bar, the chips, the popover percentages and the bars SHALL render the

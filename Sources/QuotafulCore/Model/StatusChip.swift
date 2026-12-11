@@ -7,11 +7,19 @@ public struct StatusChip: Identifiable, Equatable {
     public let symbol: String
     public let name: String
     public let fraction: Double?
+    public let kind: ProviderKind?
 
-    public init(id: Int, symbol: String, name: String, fraction: Double?) {
+    public init(
+        id: Int,
+        symbol: String,
+        name: String,
+        fraction: Double?,
+        kind: ProviderKind? = nil
+    ) {
         self.id = id
         self.symbol = symbol
         self.name = name
         self.fraction = fraction
+        self.kind = kind
     }
 }

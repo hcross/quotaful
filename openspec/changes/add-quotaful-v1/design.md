@@ -270,6 +270,18 @@ A global `displayBasis` field selects what the whole application shows.
   a user who displays used quota must still see danger.
 - History charts will follow the same basis when implemented.
 
+## D13 — Brand marks, colour and template
+
+- Provider cards use the colour SVG; menu bar chips use the monochrome SVG as a
+  template image, so macOS tints it for light and dark menu bars.
+- Marks are copied into `Contents/Resources/Icons/<brand>/` by the Makefile
+  rather than through a SwiftPM resource bundle, so `swift run` keeps working
+  and falls back to the configured SF Symbol.
+- Sources and trademark attribution live in `assets/icons/NOTICE.md`.
+- The Google AI provider carries the Antigravity mark: the quota source is the
+  Gemini CLI / Code Assist endpoint that Antigravity also uses. If Antigravity
+  becomes a distinct provider kind, it gets its own entry.
+
 ## Migration
 
 No prior version and no stored data exist. The configuration, history and alert

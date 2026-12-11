@@ -47,7 +47,12 @@ struct StatusLabelView: View {
             HStack(spacing: 6) {
                 ForEach(chips) { chip in
                     HStack(spacing: 2) {
-                        Image(systemName: chip.symbol)
+                        ProviderMark(
+                            kind: chip.kind,
+                            symbol: chip.symbol,
+                            size: 12,
+                            template: true
+                        )
                         if let fraction = chip.fraction {
                             Text(verbatim: L10n.compactPercent(fraction)).monospacedDigit()
                         } else {

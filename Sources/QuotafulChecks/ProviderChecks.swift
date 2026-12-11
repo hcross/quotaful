@@ -451,6 +451,7 @@ private struct FixedProvider: QuotaProviding {
     let displayName: String
     let symbol: String
     let result: ProviderSnapshot
+    var kind: ProviderKind = .ollamaCloud
     func snapshot() async -> ProviderSnapshot { result }
 }
 

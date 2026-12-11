@@ -24,6 +24,7 @@ bundle: build
 	mkdir -p "$(BUNDLE)/Contents/MacOS" "$(BUNDLE)/Contents/Resources"
 	cp .build/release/$(APP_NAME) "$(BUNDLE)/Contents/MacOS/$(APP_NAME)"
 	cp Resources/Info.plist "$(BUNDLE)/Contents/Info.plist"
+	cp -R assets/icons "$(BUNDLE)/Contents/Resources/Icons"
 	codesign --force --sign - "$(BUNDLE)"
 	@echo "Bundled: $(BUNDLE)"
 

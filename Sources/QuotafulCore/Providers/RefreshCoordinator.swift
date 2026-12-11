@@ -4,6 +4,7 @@ import Foundation
 /// What the UI renders for one provider after a refresh cycle.
 public struct ProviderState: Sendable, Equatable, Identifiable {
     public let providerID: String
+    public let kind: ProviderKind
     public let displayName: String
     public let symbol: String
     /// Fresh values, or the last good snapshot when the refresh failed.
@@ -17,6 +18,7 @@ public struct ProviderState: Sendable, Equatable, Identifiable {
 
     public init(
         providerID: String,
+        kind: ProviderKind,
         displayName: String,
         symbol: String,
         snapshot: ProviderSnapshot?,
@@ -24,6 +26,7 @@ public struct ProviderState: Sendable, Equatable, Identifiable {
         isStale: Bool
     ) {
         self.providerID = providerID
+        self.kind = kind
         self.displayName = displayName
         self.symbol = symbol
         self.snapshot = snapshot
@@ -72,6 +75,7 @@ public actor RefreshCoordinator {
                 states.append(
                     ProviderState(
                         providerID: provider.id,
+                        kind: provider.kind,
                         displayName: provider.displayName,
                         symbol: provider.symbol,
                         snapshot: snapshot,
@@ -84,6 +88,7 @@ public actor RefreshCoordinator {
                 states.append(
                     ProviderState(
                         providerID: provider.id,
+                        kind: provider.kind,
                         displayName: provider.displayName,
                         symbol: provider.symbol,
                         snapshot: retained,

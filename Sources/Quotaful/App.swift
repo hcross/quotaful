@@ -75,7 +75,8 @@ final class AppStore: ObservableObject {
                     id: index,
                     symbol: symbol,
                     name: name,
-                    fraction: state?.meanFraction(basis: config.displayBasis)
+                    fraction: state?.meanFraction(basis: config.displayBasis),
+                    kind: state?.kind
                 )
             case .window(_, let windowID):
                 let window = state?.windows.first { $0.id == windowID }
