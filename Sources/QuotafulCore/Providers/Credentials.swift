@@ -136,6 +136,8 @@ private enum ClaudeTokenStore {
         let expiresAt: Double
     }
 
+    private static var migrated = false
+
     static func load(now: Date) -> String? {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -152,6 +154,13 @@ private enum ClaudeTokenStore {
             let record = try? JSONDecoder().decode(Record.self, from: data),
             record.expiresAt > now.timeIntervalSince1970
         else { return nil }
+        if !migrated {
+            migrated = true
+            save(
+                token: record.token,
+                expiresAt: Date(timeIntervalSince1970: record.expiresAt)
+            )
+        }
         return record.token
     }
 
@@ -159,13 +168,16 @@ private enum ClaudeTokenStore {
         clear()
         let record = Record(token: token, expiresAt: expiresAt.timeIntervalSince1970)
         guard let data = try? JSONEncoder().encode(record) else { return }
-        let attributes: [String: Any] = [
+        var attributes: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
         ]
+        if let access = AnyApplicationAccess.make(label: "Quotaful Claude token") {
+            attributes[kSecAttrAccess as String] = access
+        }
         SecItemAdd(attributes as CFDictionary, nil)
     }
 

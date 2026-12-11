@@ -78,6 +78,17 @@ public enum AuthenticationInspector {
     }
 }
 
+/// An access object that trusts any application, so an update that changes the
+/// ad-hoc code signature does not re-prompt. The item stays encrypted at rest
+/// in the login keychain.
+enum AnyApplicationAccess {
+    static func make(label: String) -> SecAccess? {
+        var access: SecAccess?
+        let status = SecAccessCreate(label as CFString, nil, &access)
+        return status == errSecSuccess ? access : nil
+    }
+}
+
 /// The only secret Quotaful may store, and only when the user asks for it.
 ///
 /// Reads happen at most once per launch and are gated by Touch ID or the
@@ -90,6 +101,7 @@ public enum OllamaKeychain {
     private static let lock = NSLock()
     private static var loaded = false
     private static var cached: String?
+    private static var migrated = false
 
     /// In-memory value only; never prompts.
     public static func cachedKey() -> String? {
@@ -149,6 +161,12 @@ public enum OllamaKeychain {
         let key = status == errSecSuccess
             ? (item as? Data).flatMap { String(data: $0, encoding: .utf8) }
             : nil
+        if let key, !migrated {
+            // Re-write once with the any-application access so a later update
+            // that changes the ad-hoc signature does not prompt again.
+            migrated = true
+            _ = save(key)
+        }
         markLoaded(key)
         return key
     }
@@ -156,13 +174,16 @@ public enum OllamaKeychain {
     @discardableResult
     public static func save(_ key: String) -> Bool {
         removeItem()
-        let attributes: [String: Any] = [
+        var attributes: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
             kSecValueData as String: Data(key.utf8),
             kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
         ]
+        if let access = AnyApplicationAccess.make(label: "Quotaful Ollama key") {
+            attributes[kSecAttrAccess as String] = access
+        }
         let added = SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
         if added { markLoaded(key) }
         return added
