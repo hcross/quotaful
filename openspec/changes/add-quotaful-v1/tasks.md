@@ -63,6 +63,13 @@
 - [x] 4.10 Add the French and English String Catalog and locale-aware number and date formatting
 - [x] 4.11 Disable the refresh action while a refresh is in flight, keeping previous values visible
 
+- [x] 4.16 Render quotas as pie gauges with a grey background
+- [x] 4.17 Add the optional inner 5-hour sector, default on
+- [x] 4.18 Apply the 10/25% colour thresholds with green or blue by basis
+- [x] 4.19 Show extra windows as at most two tooltips with a distinct colour
+- [x] 4.20 Lay out the extended card as mark plus three groups
+- [x] 4.21 Use the most comfortable value in focus: max remaining, min used
+
 ## 5. Alerts
 
 - [ ] 5.1 Implement the crossing state machine: strict downward crossing, equality does not fire, one alert per crossing

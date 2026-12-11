@@ -80,27 +80,31 @@ reset state instead.
 - **WHEN** a window declares a reset timestamp later than now
 - **THEN** the UI shows the percentage and may show the reset instant
 
-### Requirement: Focus aggregation
+### Requirement: Focus value
 
-The focus value SHALL be the arithmetic mean of the remaining fractions across
-every window of every enabled provider. Windows whose remaining fraction is
-unknown SHALL be excluded from both the sum and the count. When no fraction is
-known, the focus value SHALL be absent.
+When the display basis is `remaining`, the focus value SHALL be the highest
+known remaining fraction across every window of every enabled provider. When
+the basis is `used`, it SHALL be the lowest known used fraction. Unknown
+fractions SHALL be excluded from the count; when none is known, the focus value
+SHALL be absent.
 
-#### Scenario: Mean of three windows
+This is the "most comfortable" rule chosen by the user: it shows the healthiest
+tank, not the most constrained one.
 
-- **WHEN** windows report `18%`, `24%` and `55%` remaining
-- **THEN** the focus fraction is `(0.18 + 0.24 + 0.55) / 3 = 0.3233`
+#### Scenario: Remaining takes the highest
 
-#### Scenario: Per-window aggregation
+- **WHEN** windows report `62%`, `41%` and `88%` remaining
+- **THEN** the focus value is `88%`
 
-- **WHEN** one provider reports a monthly window at `0.80` and a 5-hour window at `0.15`, and another provider reports `0.40`
-- **THEN** the focus fraction is `(0.80 + 0.15 + 0.40) / 3 = 0.45`
+#### Scenario: Used takes the lowest
 
-#### Scenario: Unknown fractions excluded from the count
+- **WHEN** windows report `38%`, `59%` and `12%` used
+- **THEN** the focus value is `12%`
 
-- **WHEN** one window has an unknown fraction and two report `0.40` and `0.60`
-- **THEN** the focus fraction is `(0.40 + 0.60) / 2 = 0.50`
+#### Scenario: Unknown excluded
+
+- **WHEN** one window is unknown and two report `0.40` and `0.60` remaining
+- **THEN** the focus value is `0.60`
 
 #### Scenario: Nothing known
 

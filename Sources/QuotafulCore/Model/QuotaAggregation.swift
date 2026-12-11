@@ -41,4 +41,15 @@ public enum QuotaAggregation {
     ) -> Double? {
         meanFraction(of: providers.flatMap(\.windows), basis: basis, at: now)
     }
+
+    /// The "most comfortable" rule: highest remaining, or lowest used.
+    public static func focusFraction(
+        of windows: [QuotaWindow],
+        basis: DisplayBasis,
+        at now: Date = Date()
+    ) -> Double? {
+        let fractions = windows.compactMap { $0.fraction(for: basis, at: now) }
+        guard !fractions.isEmpty else { return nil }
+        return basis == .remaining ? fractions.max() : fractions.min()
+    }
 }

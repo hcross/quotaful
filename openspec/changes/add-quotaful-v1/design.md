@@ -172,6 +172,30 @@ configuration file.
 - Save validates and re-decodes the draft through the same decoder as launch;
   a failure names the JSON path and writes nothing.
 
+## D16 — Pie gauges
+
+- A quota is a grey disc with a filled sector for the selected basis, from
+  twelve o'clock, clockwise.
+- The weekly window drives the outer sector; the 5-hour window is an optional
+  smaller central sector (`innerGauge`, default on).
+- Other windows are at most two tooltips with a distinct colour, never extra
+  sectors.
+- Colour comes from the remaining fraction: red at 10% or less, orange at 25%
+  or less, green in the remaining basis and blue in the used basis otherwise.
+- The extended card puts the service mark on the left and three groups on the
+  right: weekly, 5-hour, others.
+
+## D17 — Focus takes the most comfortable value
+
+The user chose the literal rule over the previous mean: with the remaining
+basis, focus shows the **highest** remaining fraction; with the used basis, the
+**lowest** used fraction.
+
+Accepted trade-off, recorded here: this shows the healthiest tank, so a nearly
+exhausted provider can be absent from the menu bar. Per-window alerts (D3) are
+the mitigation, since they are keyed to the remaining fraction and do not
+depend on the focus value.
+
 ## D12 — Display basis: remaining or used
 
 A global `displayBasis` field selects what the whole application shows.

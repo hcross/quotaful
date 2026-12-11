@@ -106,6 +106,11 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
 
+                    Toggle(
+                        L10n.t("settings.innerGauge", language),
+                        isOn: $model.draft.innerGauge
+                    )
+
                     HStack {
                         Text(L10n.t("settings.interval", language))
                         Spacer()

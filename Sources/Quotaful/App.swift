@@ -51,10 +51,16 @@ final class AppStore: ObservableObject {
     // MARK: - Derived state
 
     var focusFraction: Double? {
-        QuotaAggregation.meanFraction(
+        QuotaAggregation.focusFraction(
             of: states.flatMap(\.windows),
             basis: config.displayBasis
         )
+    }
+
+    /// Remaining counterpart of the focus value, used for colour severity.
+    var focusRemainingFraction: Double? {
+        guard let focus = focusFraction else { return nil }
+        return config.displayBasis == .remaining ? focus : 1 - focus
     }
 
     var hasAnyProvider: Bool {

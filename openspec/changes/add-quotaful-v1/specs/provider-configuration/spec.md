@@ -69,6 +69,16 @@ fail decoding.
 - **WHEN** the file declares `displayMode: "grid"`
 - **THEN** decoding fails and the error names the field
 
+### Requirement: Inner gauge option
+
+The configuration SHALL accept `innerGauge`, a boolean defaulting to `true`,
+which controls whether the 5-hour window is rendered as the inner sector.
+
+#### Scenario: Disabled inner gauge
+
+- **WHEN** the file declares `"innerGauge": false`
+- **THEN** the pie shows only the weekly sector
+
 ### Requirement: Display basis
 
 The configuration SHALL accept `displayBasis`, either `remaining` or `used`,

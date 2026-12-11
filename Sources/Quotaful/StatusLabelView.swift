@@ -18,7 +18,7 @@ struct StatusLabelView: View {
 
     private var focusLabel: some View {
         HStack(spacing: 4) {
-            Image(systemName: "gauge.with.dots.needle.bottom.50percent")
+            focusPie
             if let fraction = store.focusFraction {
                 Text(verbatim: L10n.compactPercent(fraction)).monospacedDigit()
             }
@@ -26,9 +26,22 @@ struct StatusLabelView: View {
         .accessibilityLabel(Text(accessibilityText))
     }
 
+    private var focusPie: some View {
+        QuotaPie(
+            fraction: store.focusFraction,
+            innerFraction: nil,
+            colour: QuotaPalette.color(
+                remaining: store.focusRemainingFraction,
+                basis: store.config.displayBasis
+            ),
+            innerColour: .secondary,
+            size: 14
+        )
+    }
+
     private var textLabel: some View {
         HStack(spacing: 4) {
-            Image(systemName: "gauge.with.dots.needle.bottom.50percent")
+            focusPie
             if let fraction = store.focusFraction {
                 Text(verbatim: "\(L10n.compactPercent(fraction)) \(leftSuffix)")
                     .monospacedDigit()
@@ -41,17 +54,27 @@ struct StatusLabelView: View {
     private var multiLabel: some View {
         let chips = store.chips
         if chips.isEmpty {
-            Image(systemName: "gauge.with.dots.needle.bottom.50percent")
-                .accessibilityLabel(Text(L10n.t("accessibility.noData", store.language)))
+            QuotaPie(
+                fraction: nil,
+                innerFraction: nil,
+                colour: .secondary,
+                innerColour: .secondary,
+                size: 14
+            )
+            .accessibilityLabel(Text(L10n.t("accessibility.noData", store.language)))
         } else {
             HStack(spacing: 6) {
                 ForEach(chips) { chip in
                     HStack(spacing: 2) {
-                        ProviderMark(
-                            kind: chip.kind,
-                            symbol: chip.symbol,
-                            size: 12,
-                            template: true
+                        QuotaPie(
+                            fraction: chip.fraction,
+                            innerFraction: nil,
+                            colour: QuotaPalette.color(
+                                remaining: chipRemaining(chip),
+                                basis: store.config.displayBasis
+                            ),
+                            innerColour: .secondary,
+                            size: 11
                         )
                         if let fraction = chip.fraction {
                             Text(verbatim: L10n.compactPercent(fraction)).monospacedDigit()
@@ -83,6 +106,11 @@ struct StatusLabelView: View {
             ? "accessibility.focus"
             : "accessibility.focusUsed"
         return L10n.format(key, store.language, L10n.compactPercent(fraction))
+    }
+
+    private func chipRemaining(_ chip: StatusChip) -> Double? {
+        guard let fraction = chip.fraction else { return nil }
+        return store.config.displayBasis == .remaining ? fraction : 1 - fraction
     }
 
     private func chipAccessibility(_ chip: StatusChip) -> String {

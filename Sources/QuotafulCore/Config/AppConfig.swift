@@ -57,6 +57,7 @@ public struct ProviderConfig: Codable, Identifiable, Sendable, Equatable {
 public struct AppConfig: Codable, Sendable, Equatable {
     public var displayMode: DisplayMode
     public var displayBasis: DisplayBasis
+    public var innerGauge: Bool
     public var refreshIntervalSeconds: Int
     public var providers: [ProviderConfig]
     public var icons: [IconSlot]
@@ -64,6 +65,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public enum CodingKeys: String, CodingKey {
         case displayMode
         case displayBasis
+        case innerGauge
         case refreshIntervalSeconds
         case providers
         case icons
@@ -72,12 +74,14 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public init(
         displayMode: DisplayMode = .focus,
         displayBasis: DisplayBasis = .remaining,
+        innerGauge: Bool = true,
         refreshIntervalSeconds: Int = 300,
         providers: [ProviderConfig] = AppConfig.defaultProviders,
         icons: [IconSlot]? = nil
     ) {
         self.displayMode = displayMode
         self.displayBasis = displayBasis
+        self.innerGauge = innerGauge
         self.refreshIntervalSeconds = max(30, refreshIntervalSeconds)
         self.providers = providers
         self.icons = icons ?? AppConfig.defaultIcons(for: providers)
@@ -87,6 +91,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         displayMode = try container.decodeIfPresent(DisplayMode.self, forKey: .displayMode) ?? .focus
         displayBasis = try container.decodeIfPresent(DisplayBasis.self, forKey: .displayBasis) ?? .remaining
+        innerGauge = try container.decodeIfPresent(Bool.self, forKey: .innerGauge) ?? true
         let interval = try container.decodeIfPresent(Int.self, forKey: .refreshIntervalSeconds) ?? 300
         refreshIntervalSeconds = max(30, interval)
         providers = try container.decodeIfPresent([ProviderConfig].self, forKey: .providers)

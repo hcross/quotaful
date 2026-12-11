@@ -6,54 +6,69 @@ struct ProviderCardView: View {
     let state: ProviderState
     let language: Language
     let basis: DisplayBasis
+    let showInner: Bool
+
+    private var windows: [QuotaWindow] { state.windows }
+
+    private var weekly: QuotaWindow? {
+        windows.first {
+            $0.id == "weekly" || $0.label.lowercased().contains("weekly")
+        }
+    }
+
+    private var fiveHour: QuotaWindow? {
+        windows.first {
+            $0.id == "5h"
+                || $0.label.lowercased().contains("five hour")
+                || $0.label.lowercased().contains("5-hour")
+        }
+    }
+
+    /// The weekly window when present, otherwise the first reported window.
+    private var primary: QuotaWindow? { weekly ?? windows.first }
+
+    private var others: [QuotaWindow] {
+        windows.filter { $0 != primary && $0 != fiveHour }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                ProviderMark(
-                    kind: state.kind,
-                    symbol: state.symbol,
-                    size: 16,
-                    template: false
-                )
+        HStack(alignment: .top, spacing: 10) {
+            ProviderMark(
+                kind: state.kind,
+                symbol: state.symbol,
+                size: 24,
+                template: false
+            )
+
+            VStack(alignment: .leading, spacing: 2) {
                 Text(state.displayName)
                     .font(.subheadline.weight(.semibold))
-                Spacer()
-                if let display = state.meanFraction(basis: basis) {
-                    Text(verbatim: L10n.compactPercent(display))
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(colour(forRemaining: state.remainingFraction))
+
+                if let failure = state.failure {
+                    Text(failure)
+                        .font(.caption2)
+                        .foregroundStyle(state.snapshot == nil ? Color.secondary : Color.orange)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            }
 
-            if let failure = state.failure {
-                Text(failure)
-                    .font(.caption2)
-                    .foregroundStyle(state.snapshot == nil ? Color.secondary : Color.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if state.isStale, let producedAt = state.snapshot?.producedAt {
-                Text(
-                    L10n.format(
-                        "stale",
-                        language,
-                        producedAt.formatted(date: .omitted, time: .shortened)
+                if state.isStale, let producedAt = state.snapshot?.producedAt {
+                    Text(
+                        L10n.format(
+                            "stale",
+                            language,
+                            producedAt.formatted(date: .omitted, time: .shortened)
+                        )
                     )
-                )
-                .font(.caption2)
-                .foregroundStyle(.orange)
-            }
-
-            if state.windows.isEmpty {
-                Text(L10n.t("noProviders", language))
                     .font(.caption2)
-                    .foregroundStyle(.secondary)
-            } else {
-                ForEach(state.windows) { window in
-                    QuotaWindowRow(window: window, language: language, basis: basis)
+                    .foregroundStyle(.orange)
                 }
             }
+
+            Spacer(minLength: 8)
+
+            weeklyGroup
+            fiveHourGroup
+            othersGroup
         }
         .padding(10)
         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
@@ -61,13 +76,113 @@ struct ProviderCardView: View {
         .accessibilityLabel(Text(accessibilityText))
     }
 
-    private func colour(forRemaining remaining: Double?) -> Color {
-        guard let remaining else { return .secondary }
-        return QuotaPalette.color(forRemaining: remaining)
+    // MARK: - Groups
+
+    private var weeklyGroup: some View {
+        VStack(spacing: 3) {
+            Text(L10n.t("group.weekly", language))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            if let window = primary, window.unit == "%" {
+                QuotaPie(
+                    fraction: window.fraction(for: basis),
+                    innerFraction: showInner ? fiveHour?.fraction(for: basis) : nil,
+                    colour: QuotaPalette.color(
+                        remaining: window.knownFraction(),
+                        basis: basis
+                    ),
+                    innerColour: QuotaPalette.color(
+                        remaining: fiveHour?.knownFraction(),
+                        basis: basis
+                    ),
+                    size: 30
+                )
+                Text(verbatim: percent(window))
+                    .font(.caption.monospacedDigit())
+            } else if let window = primary {
+                Text(verbatim: amountText(window))
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("—")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 56)
+    }
+
+    private var fiveHourGroup: some View {
+        VStack(spacing: 3) {
+            Text(L10n.t("group.fiveHour", language))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            if let window = fiveHour {
+                Text(verbatim: percent(window))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(
+                        QuotaPalette.color(
+                            remaining: window.knownFraction(),
+                            basis: basis
+                        )
+                    )
+            } else {
+                Text("—")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(width: 44)
+    }
+
+    private var othersGroup: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(L10n.t("group.others", language))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+
+            if others.isEmpty {
+                Text("—")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(Array(others.prefix(2))) { window in
+                    HStack(spacing: 3) {
+                        Circle()
+                            .fill(QuotaPalette.other)
+                            .frame(width: 5, height: 5)
+                        Text(verbatim: percent(window))
+                            .font(.caption2.monospacedDigit())
+                    }
+                    .help("\(window.label) — \(percent(window))")
+                }
+            }
+        }
+        .frame(width: 54, alignment: .leading)
+    }
+
+    // MARK: - Formatting
+
+    private func percent(_ window: QuotaWindow) -> String {
+        guard let fraction = window.fraction(for: basis) else {
+            return window.isPendingReset() ? "…" : "—"
+        }
+        return L10n.compactPercent(fraction)
+    }
+
+    private func amountText(_ window: QuotaWindow) -> String {
+        let value = basis == .remaining
+            ? window.remaining
+            : min(window.used, window.limit)
+        return "\(Int(value.rounded())) / \(Int(window.limit.rounded())) \(window.unit)"
     }
 
     private var accessibilityText: String {
-        guard let display = state.meanFraction(basis: basis) else {
+        guard let window = primary,
+              let fraction = window.fraction(for: basis)
+        else {
             return state.failure ?? state.displayName
         }
         let key = basis == .remaining ? "accessibility.chip" : "accessibility.chipUsed"
@@ -75,99 +190,7 @@ struct ProviderCardView: View {
             key,
             language,
             state.displayName,
-            L10n.compactPercent(display)
+            L10n.compactPercent(fraction)
         )
-    }
-}
-
-struct QuotaWindowRow: View {
-    let window: QuotaWindow
-    let language: Language
-    let basis: DisplayBasis
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                Text(window.label)
-                    .font(.caption)
-                Spacer()
-                Text(verbatim: valueText)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-            QuotaBar(fraction: displayFraction, colour: barColour)
-            if let resetsAt = window.resetsAt, !window.isPendingReset() {
-                Text(
-                    L10n.format(
-                        "windowReset",
-                        language,
-                        resetsAt.formatted(date: .omitted, time: .shortened)
-                    )
-                )
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-            }
-        }
-    }
-
-    private var displayFraction: Double? {
-        window.fraction(for: basis)
-    }
-
-    /// Colour is always keyed to the remaining fraction, never to the basis.
-    private var barColour: Color {
-        guard let remaining = window.knownFraction() else { return .secondary }
-        return QuotaPalette.color(forRemaining: remaining)
-    }
-
-    private var valueText: String {
-        guard let display = displayFraction else {
-            return window.isPendingReset()
-                ? L10n.t("resetPending", language)
-                : "—"
-        }
-        if window.unit == "%" {
-            let key = basis == .remaining ? "remaining" : "used"
-            return L10n.format(key, language, L10n.compactPercent(display))
-        }
-        let amount = basis == .remaining
-            ? window.remaining
-            : min(window.used, window.limit)
-        return "\(number(amount)) / \(number(window.limit)) \(window.unit)"
-    }
-
-    private func number(_ value: Double) -> String {
-        value.rounded() == value ? String(Int(value)) : String(format: "%.1f", value)
-    }
-}
-
-struct QuotaBar: View {
-    let fraction: Double?
-    let colour: Color
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.10))
-                if let fraction {
-                    Capsule()
-                        .fill(colour)
-                        .frame(width: max(2, geometry.size.width * fraction))
-                }
-            }
-        }
-        .frame(height: 5)
-    }
-}
-
-enum QuotaPalette {
-    /// Danger is always expressed on the remaining fraction.
-    static func color(forRemaining fraction: Double) -> Color {
-        switch fraction {
-        case ..<0.10: return .red
-        case ..<0.30: return .orange
-        case ..<0.60: return .yellow
-        default: return .green
-        }
     }
 }

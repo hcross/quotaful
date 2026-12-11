@@ -430,6 +430,53 @@ do {
     )
 }
 
+// MARK: - Focus rule
+
+do {
+    let windows = [
+        QuotaWindow(id: "a", label: "a", used: 38, limit: 100, unit: "%"),
+        QuotaWindow(id: "b", label: "b", used: 59, limit: 100, unit: "%"),
+        QuotaWindow(id: "c", label: "c", used: 12, limit: 100, unit: "%"),
+    ]
+    checkNear(
+        QuotaAggregation.focusFraction(of: windows, basis: .remaining, at: now)!,
+        0.88,
+        "focus takes the highest remaining"
+    )
+    checkNear(
+        QuotaAggregation.focusFraction(of: windows, basis: .used, at: now)!,
+        0.12,
+        "focus takes the lowest used"
+    )
+}
+
+do {
+    let windows = [
+        QuotaWindow(id: "a", label: "a", used: 60, limit: 100, unit: "%"),
+        QuotaWindow(id: "b", label: "b", used: 1, limit: 0, unit: "%"),
+    ]
+    checkNear(
+        QuotaAggregation.focusFraction(of: windows, basis: .remaining, at: now)!,
+        0.40,
+        "focus excludes unknown fractions"
+    )
+    checkNil(
+        QuotaAggregation.focusFraction(of: [], basis: .remaining, at: now),
+        "focus is absent without windows"
+    )
+}
+
+do {
+    let config = try decode("{}")
+    check(config.innerGauge, "inner gauge defaults to true")
+    let off = try decode(#"{"innerGauge":false}"#)
+    check(!off.innerGauge, "inner gauge can be disabled")
+}
+
+checkThrows("invalid inner gauge fails") {
+    try decode(#"{"innerGauge":"yes"}"#)
+}
+
 await runProviderChecks()
 
 // MARK: - Report

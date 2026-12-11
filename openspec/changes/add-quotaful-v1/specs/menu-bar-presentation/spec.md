@@ -18,8 +18,8 @@ running and SHALL stop only through its quit action.
 
 ### Requirement: Focus mode rendering
 
-In `focus` display mode, the status item SHALL render one glyph followed by the
-rounded aggregate for the selected display basis, defined by `quota-model`. When no fraction
+In `focus` display mode, the status item SHALL render one pie gauge followed by the
+rounded focus value for the selected display basis. When no fraction
 is known, it SHALL render the glyph alone.
 
 The label MUST fit a single status item: one glyph plus at most four characters
@@ -37,8 +37,8 @@ The label MUST fit a single status item: one glyph plus at most four characters
 
 ### Requirement: Text mode rendering
 
-In `text` display mode, the status item SHALL render one glyph followed by the
-rounded aggregate and a basis suffix: `left` for remaining, `used` for used,
+In `text` display mode, the status item SHALL render one pie gauge followed by the
+rounded focus value and a basis suffix: `left` for remaining, `used` for used,
 localised.
 
 #### Scenario: Explicit suffix
@@ -55,6 +55,7 @@ slot, in configuration order.
   the selected display basis.
 - A window slot SHALL display that window's fraction for the selected display
   basis.
+- Each chip SHALL render a compact pie gauge followed by its percentage.
 - A chip with no known fraction SHALL display an explicit unknown marker.
 - When no slot is configured, the status item SHALL render a single fallback
   glyph.
@@ -188,23 +189,67 @@ Alert thresholds SHALL remain expressed on the remaining fraction.
 - **WHEN** `displayBasis` is `used` and a window has 5% remaining
 - **THEN** its bar is still red
 
-### Requirement: Colour coding in the popover
+### Requirement: Colour coding
 
-Quota bars and percentages in the popover SHALL be coloured by remaining
-fraction, whatever the display basis: red below `10%` remaining, orange below
-`30%`, yellow below `60%`, green at `60%` or above.
+Quota sectors and percentages SHALL be coloured from the remaining fraction,
+whatever the display basis:
 
-The menu bar label MUST NOT rely on colour to convey state.
+- red at `10%` remaining or less;
+- orange at `25%` remaining or less;
+- green otherwise in the remaining basis, blue otherwise in the used basis.
 
-#### Scenario: Low quota
+#### Scenario: Orange threshold
 
-- **WHEN** a window's remaining fraction is `0.05`
-- **THEN** its bar is red
+- **WHEN** a window has `24%` remaining
+- **THEN** its sector is orange
 
-#### Scenario: Menu bar stays monochrome
+#### Scenario: Red threshold
 
-- **WHEN** any fraction falls below a threshold
-- **THEN** the menu bar label's state remains conveyed by the number and glyph, not by colour
+- **WHEN** a window has `8%` remaining
+- **THEN** its sector is red
+
+#### Scenario: Normal colour follows the basis
+
+- **WHEN** a window has `60%` remaining
+- **THEN** its sector is green in the remaining basis and blue in the used basis
+
+### Requirement: Pie representation
+
+A quota SHALL be rendered as a circle with a grey background and a pie sector
+whose angle is the fraction for the selected display basis, starting at twelve
+o'clock and turning clockwise. The weekly window SHALL drive the sector.
+
+When the inner-gauge option is enabled, the 5-hour window SHALL be rendered as
+a smaller sector in the centre, with its own colour from the same thresholds.
+
+Windows other than the weekly and 5-hour ones SHALL be exposed as at most two
+tooltips with a distinct colour. They MUST NOT be drawn as additional sectors.
+
+#### Scenario: Weekly sector
+
+- **WHEN** the weekly window has `72%` remaining and the basis is remaining
+- **THEN** the sector spans `72%` of the circle
+
+#### Scenario: Inner 5-hour sector
+
+- **WHEN** the inner-gauge option is enabled and the 5-hour window has `94%` remaining
+- **THEN** a smaller central sector spans `94%` of the inner circle
+
+#### Scenario: Other windows as tooltips
+
+- **WHEN** a provider reports a third window
+- **THEN** it appears as a tooltip, not as a third sector
+
+### Requirement: Extended card layout
+
+A provider card SHALL place the service mark on the left and three groups on
+the right: the weekly group with the pie, the 5-hour group with its value, and
+an others group holding at most two tooltips.
+
+#### Scenario: Three groups
+
+- **WHEN** a provider reports a weekly window and a 5-hour window
+- **THEN** its card shows the mark, the weekly group and the 5-hour group, plus an empty others group
 
 ### Requirement: Accessibility
 
