@@ -58,6 +58,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
     public var displayMode: DisplayMode
     public var displayBasis: DisplayBasis
     public var innerGauge: Bool
+    public var showPercentage: Bool
     public var refreshIntervalSeconds: Int
     public var providers: [ProviderConfig]
     public var icons: [IconSlot]
@@ -66,6 +67,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         case displayMode
         case displayBasis
         case innerGauge
+        case showPercentage
         case refreshIntervalSeconds
         case providers
         case icons
@@ -75,6 +77,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         displayMode: DisplayMode = .focus,
         displayBasis: DisplayBasis = .remaining,
         innerGauge: Bool = true,
+        showPercentage: Bool = false,
         refreshIntervalSeconds: Int = 300,
         providers: [ProviderConfig] = AppConfig.defaultProviders,
         icons: [IconSlot]? = nil
@@ -82,6 +85,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         self.displayMode = displayMode
         self.displayBasis = displayBasis
         self.innerGauge = innerGauge
+        self.showPercentage = showPercentage
         self.refreshIntervalSeconds = max(30, refreshIntervalSeconds)
         self.providers = providers
         self.icons = icons ?? AppConfig.defaultIcons(for: providers)
@@ -92,6 +96,7 @@ public struct AppConfig: Codable, Sendable, Equatable {
         displayMode = try container.decodeIfPresent(DisplayMode.self, forKey: .displayMode) ?? .focus
         displayBasis = try container.decodeIfPresent(DisplayBasis.self, forKey: .displayBasis) ?? .remaining
         innerGauge = try container.decodeIfPresent(Bool.self, forKey: .innerGauge) ?? true
+        showPercentage = try container.decodeIfPresent(Bool.self, forKey: .showPercentage) ?? false
         let interval = try container.decodeIfPresent(Int.self, forKey: .refreshIntervalSeconds) ?? 300
         refreshIntervalSeconds = max(30, interval)
         providers = try container.decodeIfPresent([ProviderConfig].self, forKey: .providers)

@@ -47,13 +47,19 @@ final class AppStore: ObservableObject {
             let name = state?.displayName ?? slot.providerID
             switch slot {
             case .provider:
+                let weekly = state?.weeklyWindow?.fraction(for: config.displayBasis)
+                let rims = state?.otherWindows
+                    .prefix(2)
+                    .compactMap { $0.fraction(for: config.displayBasis) } ?? []
                 return StatusChip(
                     id: index,
                     symbol: symbol,
                     name: name,
-                    fraction: state?.meanFraction(basis: config.displayBasis),
+                    fraction: weekly ?? state?.meanFraction(basis: config.displayBasis),
                     kind: state?.kind,
-                    failure: state?.failure
+                    failure: state?.failure,
+                    rimFractions: Array(rims),
+                    innerFraction: state?.fiveHourWindow?.fraction(for: config.displayBasis)
                 )
             case .window(_, let windowID):
                 let window = state?.windows.first { $0.id == windowID }
@@ -63,7 +69,8 @@ final class AppStore: ObservableObject {
                     name: "\(name) — \(window?.label ?? windowID)",
                     fraction: window?.fraction(for: config.displayBasis),
                     kind: state?.kind,
-                    failure: state?.failure
+                    failure: state?.failure,
+                    rimFractions: []
                 )
             }
         }

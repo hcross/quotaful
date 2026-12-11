@@ -110,6 +110,11 @@ struct SettingsView: View {
                         isOn: $model.draft.innerGauge
                     )
 
+                    Toggle(
+                        L10n.t("settings.showPercentage", language),
+                        isOn: $model.draft.showPercentage
+                    )
+
                     HStack {
                         Text(L10n.t("settings.interval", language))
                         Spacer()

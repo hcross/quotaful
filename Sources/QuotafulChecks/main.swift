@@ -487,6 +487,17 @@ do {
     check(!off.innerGauge, "inner gauge can be disabled")
 }
 
+do {
+    let config = try decode("{}")
+    check(!config.showPercentage, "percentage is hidden by default")
+    let shown = try decode(#"{"showPercentage":true}"#)
+    check(shown.showPercentage, "percentage can be shown")
+}
+
+checkThrows("invalid showPercentage fails") {
+    try decode(#"{"showPercentage":"yes"}"#)
+}
+
 checkThrows("invalid inner gauge fails") {
     try decode(#"{"innerGauge":"yes"}"#)
 }

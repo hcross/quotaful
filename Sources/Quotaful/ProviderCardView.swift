@@ -10,26 +10,13 @@ struct ProviderCardView: View {
 
     private var windows: [QuotaWindow] { state.windows }
 
-    private var weekly: QuotaWindow? {
-        windows.first {
-            $0.id == "weekly" || $0.label.lowercased().contains("weekly")
-        }
-    }
-
-    private var fiveHour: QuotaWindow? {
-        windows.first {
-            $0.id == "5h"
-                || $0.label.lowercased().contains("five hour")
-                || $0.label.lowercased().contains("5-hour")
-        }
-    }
+    private var weekly: QuotaWindow? { state.weeklyWindow }
+    private var fiveHour: QuotaWindow? { state.fiveHourWindow }
 
     /// The weekly window when present, otherwise the first reported window.
     private var primary: QuotaWindow? { weekly ?? windows.first }
 
-    private var others: [QuotaWindow] {
-        windows.filter { $0 != primary && $0 != fiveHour }
-    }
+    private var others: [QuotaWindow] { state.otherWindows }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -96,7 +83,8 @@ struct ProviderCardView: View {
                         remaining: fiveHour?.knownFraction(),
                         basis: basis
                     ),
-                    size: 30
+                    rims: others.prefix(2).compactMap { $0.fraction(for: basis) },
+                    size: 34
                 )
                 Text(verbatim: percent(window))
                     .font(.caption.monospacedDigit())
@@ -148,11 +136,16 @@ struct ProviderCardView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(Array(others.prefix(2))) { window in
+                ForEach(Array(others.prefix(2).enumerated()), id: \.offset) { index, window in
                     HStack(spacing: 3) {
                         Circle()
-                            .fill(QuotaPalette.other)
+                            .fill(QuotaPalette.rim(index))
                             .frame(width: 5, height: 5)
+                        Text(window.label)
+                            .font(.caption2)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Spacer(minLength: 2)
                         Text(verbatim: percent(window))
                             .font(.caption2.monospacedDigit())
                     }

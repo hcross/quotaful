@@ -27,10 +27,12 @@ struct MenuBarContent: View {
                     innerColour: .secondary,
                     size: pieSide
                 )
-                Text(verbatim: store.focusFraction.map(L10n.compactPercent) ?? "—")
-                    .font(.system(size: fontSize, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundColor(foreground)
+                if store.config.showPercentage {
+                    Text(verbatim: store.focusFraction.map(L10n.compactPercent) ?? "—")
+                        .font(.system(size: fontSize, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundColor(foreground)
+                }
             case .multi:
                 multiChips
             }
@@ -56,18 +58,24 @@ struct MenuBarContent: View {
                     brandMark(chip.kind)
                     QuotaPie(
                         fraction: chip.fraction,
-                        innerFraction: nil,
+                        innerFraction: store.config.innerGauge ? chip.innerFraction : nil,
                         colour: QuotaPalette.color(
                             remaining: chipRemaining(chip),
                             basis: store.config.displayBasis
                         ),
-                        innerColour: .secondary,
+                        innerColour: QuotaPalette.color(
+                            remaining: innerRemaining(chip),
+                            basis: store.config.displayBasis
+                        ),
+                        rims: chip.rimFractions,
                         size: pieSide
                     )
-                    Text(verbatim: chip.fraction.map(L10n.compactPercent) ?? "!")
-                        .font(.system(size: fontSize, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundColor(chip.fraction == nil ? .orange : foreground)
+                    if store.config.showPercentage {
+                        Text(verbatim: chip.fraction.map(L10n.compactPercent) ?? "!")
+                            .font(.system(size: fontSize, weight: .medium))
+                            .monospacedDigit()
+                            .foregroundColor(chip.fraction == nil ? .orange : foreground)
+                    }
                 }
             }
         }
@@ -85,6 +93,11 @@ struct MenuBarContent: View {
                 .frame(width: iconSide, height: iconSide)
                 .foregroundColor(foreground)
         }
+    }
+
+    private func innerRemaining(_ chip: StatusChip) -> Double? {
+        guard let fraction = chip.innerFraction else { return nil }
+        return store.config.displayBasis == .remaining ? fraction : 1 - fraction
     }
 
     private func chipRemaining(_ chip: StatusChip) -> Double? {

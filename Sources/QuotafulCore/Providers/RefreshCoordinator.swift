@@ -43,6 +43,29 @@ public struct ProviderState: Sendable, Equatable, Identifiable {
     public func meanFraction(basis: DisplayBasis, at now: Date = Date()) -> Double? {
         QuotaAggregation.meanFraction(of: windows, basis: basis, at: now)
     }
+
+    /// The weekly allowance, which drives the main pie and the chip value.
+    public var weeklyWindow: QuotaWindow? {
+        windows.first {
+            $0.id == "weekly" || $0.label.lowercased().contains("weekly")
+        }
+    }
+
+    /// The 5-hour allowance, which drives the inner sector.
+    public var fiveHourWindow: QuotaWindow? {
+        windows.first {
+            $0.id == "5h"
+                || $0.label.lowercased().contains("five hour")
+                || $0.label.lowercased().contains("5-hour")
+        }
+    }
+
+    /// Every other allowance, shown as a rim and a labelled line.
+    public var otherWindows: [QuotaWindow] {
+        let weekly = weeklyWindow
+        let five = fiveHourWindow
+        return windows.filter { $0 != weekly && $0 != five }
+    }
 }
 
 /// Runs one refresh cycle over every enabled provider and remembers the last

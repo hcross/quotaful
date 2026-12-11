@@ -79,6 +79,16 @@ which controls whether the 5-hour window is rendered as the inner sector.
 - **WHEN** the file declares `"innerGauge": false`
 - **THEN** the pie shows only the weekly sector
 
+### Requirement: Percentage option
+
+The configuration SHALL accept `showPercentage`, a boolean defaulting to
+`false`, which controls whether the weekly percentage is drawn next to the pie.
+
+#### Scenario: Hidden by default
+
+- **WHEN** the file does not declare `showPercentage`
+- **THEN** the status items show pies without percentages
+
 ### Requirement: Display basis
 
 The configuration SHALL accept `displayBasis`, either `remaining` or `used`,

@@ -212,6 +212,17 @@ configuration file.
   `ImageRenderer`: `MenuBarExtra` drops composed labels, so the status item is
   built in AppKit to keep the provider marks, pies and percentages together.
 
+## D20 — Weekly value, optional percentage, rims and labels
+
+- The chip value is the **weekly** allowance, not the provider mean: that is
+  what the user reads as "the plan".
+- The percentage is hidden by default (`showPercentage`, false) to keep the bar
+  compact; the pie alone is the gauge.
+- Extra allowances are thin rims around the disc (purple, then teal) and appear
+  in the card with their real label, e.g. "Claude and GPT models · Weekly".
+- The inner sector is the 5-hour allowance and follows `innerGauge`; it uses the
+  same thresholds and basis as the outer sector.
+
 ## D17 — Focus takes the most comfortable value
 
 The user chose the literal rule over the previous mean: with the remaining

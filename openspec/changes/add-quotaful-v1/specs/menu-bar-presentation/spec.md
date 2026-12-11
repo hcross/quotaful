@@ -18,8 +18,8 @@ running and SHALL stop only through its quit action.
 
 ### Requirement: Focus mode rendering
 
-In `focus` display mode, the status item SHALL render a pie gauge followed by the
-rounded focus value for the selected display basis. When no fraction
+In `focus` display mode, the status item SHALL render a pie gauge, followed by the rounded focus value
+when `showPercentage` is enabled. When no fraction
 is known, it SHALL render the glyph alone.
 
 The label MUST fit a single status item: one glyph plus at most four characters
@@ -44,8 +44,10 @@ slot, in configuration order.
   the selected display basis.
 - A window slot SHALL display that window's fraction for the selected display
   basis.
-- The status item SHALL render one chip per slot, each with the provider mark,
-  a pie gauge and its percentage; a slot with no known fraction shows `!`.
+- The status item SHALL render one chip per slot: the provider mark, a pie whose
+  outer sector is the weekly allowance and whose inner sector is the 5-hour one
+  when `innerGauge` is enabled, and the weekly percentage when `showPercentage`
+  is enabled. A slot with no known fraction shows `!`.
 - A chip with no known fraction SHALL display an explicit unknown marker.
 - When no slot is configured, the status item SHALL render a single fallback
   glyph.
@@ -212,8 +214,9 @@ o'clock and turning clockwise. The weekly window SHALL drive the sector.
 When the inner-gauge option is enabled, the 5-hour window SHALL be rendered as
 a smaller sector in the centre, with its own colour from the same thresholds.
 
-Windows other than the weekly and 5-hour ones SHALL be exposed as at most two
-tooltips with a distinct colour. They MUST NOT be drawn as additional sectors.
+Windows other than the weekly and 5-hour ones SHALL be drawn as at most two
+thin rims around the circle, each with a distinct colour. In the card they
+SHALL also be listed with their real label and value.
 
 #### Scenario: Weekly sector
 
@@ -234,7 +237,7 @@ tooltips with a distinct colour. They MUST NOT be drawn as additional sectors.
 
 A provider card SHALL place the service mark on the left and three groups on
 the right: the weekly group with the pie, the 5-hour group with its value, and
-an others group holding at most two tooltips.
+an others group holding at most two labelled lines whose swatch matches the rim colour.
 
 #### Scenario: Three groups
 

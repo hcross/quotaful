@@ -9,6 +9,8 @@ public struct StatusChip: Identifiable, Equatable {
     public let fraction: Double?
     public let kind: ProviderKind?
     public let failure: String?
+    public let rimFractions: [Double]
+    public let innerFraction: Double?
 
     public init(
         id: Int,
@@ -16,7 +18,9 @@ public struct StatusChip: Identifiable, Equatable {
         name: String,
         fraction: Double?,
         kind: ProviderKind? = nil,
-        failure: String? = nil
+        failure: String? = nil,
+        rimFractions: [Double] = [],
+        innerFraction: Double? = nil
     ) {
         self.id = id
         self.symbol = symbol
@@ -24,5 +28,7 @@ public struct StatusChip: Identifiable, Equatable {
         self.fraction = fraction
         self.kind = kind
         self.failure = failure
+        self.rimFractions = rimFractions
+        self.innerFraction = innerFraction
     }
 }
