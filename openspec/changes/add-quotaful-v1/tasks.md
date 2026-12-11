@@ -20,6 +20,12 @@
 - [x] 2.8 Implement the reload action and the open-configuration action
 - [x] 2.9 Write decoder tests: minimal entry, empty object, unknown keys, duplicate id, unknown kind, invalid mode, clamped interval, out-of-range threshold, malformed JSON
 
+- [x] 2.10 Add a settings window scene opened from the popover
+- [x] 2.11 Edit display mode and refresh cadence in the settings window
+- [x] 2.12 Edit provider enabled flag, display name, acquisition type and threshold
+- [x] 2.13 Edit icon slots: add, remove, reorder, target provider or window
+- [x] 2.14 Validate on save, refuse incoherent configurations and show the JSON path
+
 ## 3. Provider adapters
 
 - [x] 3.1 Define the `QuotaProviding` contract and the registry, including refusal of unimplemented strategies

@@ -161,15 +161,37 @@ scope for v1.
 - **WHEN** the user edits the file and triggers reload
 - **THEN** the new configuration is applied and the visible state reflects it
 
-### Requirement: Open configuration action
+### Requirement: Configuration window
 
-The popover SHALL provide an action that creates the file when missing and
-reveals it to the user.
+The popover SHALL open a settings window instead of revealing the raw file.
+The window SHALL let the user edit the display mode, the refresh cadence, each
+provider's enabled flag, display name, acquisition type and alert threshold,
+and the icon slots.
 
-#### Scenario: Reveal from the popover
+The window SHALL validate on save, SHALL write nothing when the configuration
+is incoherent, and SHALL show the offending JSON path. A secondary action MAY
+reveal the raw file for settings the form does not expose, such as manual
+windows.
 
-- **WHEN** the user triggers the configuration action
-- **THEN** the file exists and is revealed in the file manager or opened with its default application
+#### Scenario: Open the settings window
+
+- **WHEN** the user triggers the configuration action from the popover
+- **THEN** a settings window opens with the current configuration pre-filled
+
+#### Scenario: Save a valid change
+
+- **WHEN** the user changes the display mode and saves
+- **THEN** the file is written and the menu bar reflects the new mode without a restart
+
+#### Scenario: Refuse an incoherent change
+
+- **WHEN** the user disables a provider that still has an icon slot and saves
+- **THEN** the save is refused, the file is untouched, and the error names `icons[n].provider`
+
+#### Scenario: Cancel discards
+
+- **WHEN** the user cancels
+- **THEN** no file is written and the running configuration is unchanged
 
 ### Requirement: Default configuration
 

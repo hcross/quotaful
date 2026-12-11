@@ -20,6 +20,12 @@ struct QuotafulApp: App {
             StatusLabelView(store: store)
         }
         .menuBarExtraStyle(.window)
+
+        Window("Quotaful Settings", id: "settings") {
+            SettingsView(store: store)
+        }
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
     }
 }
 
@@ -93,6 +99,27 @@ final class AppStore: ObservableObject {
     func reloadConfig() {
         load(initial: false)
         Task { await refresh() }
+    }
+
+    /// Validates and writes a configuration. Returns an error message and
+    /// writes nothing when the configuration is incoherent.
+    func saveConfig(_ config: AppConfig) -> String? {
+        do {
+            try config.validate()
+            try ConfigStore.save(config)
+            self.config = config
+            self.configError = nil
+            providers = ProviderRegistry.makeProviders(
+                from: config,
+                transport: transport,
+                environment: .live
+            )
+            startLoop()
+            Task { await refresh() }
+            return nil
+        } catch {
+            return ConfigError.wrapping(error).errorDescription
+        }
     }
 
     func openConfigFile() {

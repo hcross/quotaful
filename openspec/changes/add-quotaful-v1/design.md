@@ -242,6 +242,21 @@ mode is a separate change.
 | No notarisation | Gatekeeper friction on manual install | Homebrew strips quarantine; documented manual step |
 | Swift 5 mode hides concurrency bugs | Data races | Single-flight, `@MainActor` state, adapters without shared state |
 
+## D11 — A settings window, not Finder
+
+The popover opens a SwiftUI `Window` scene instead of revealing the
+configuration file.
+
+- A true sheet cannot be anchored to the menu bar popover: the popover closes
+  as soon as it loses focus, which would destroy the sheet. An
+  application-modal session would block the main actor and freeze refresh.
+- The window is centered and the application is activated, so it behaves as
+  the only window of an otherwise windowless app.
+- The form covers the common settings. A *Reveal configuration file* action
+  remains for manual windows and advanced fields.
+- Save validates and re-decodes the draft through the same decoder as launch;
+  a failure names the JSON path and writes nothing.
+
 ## Migration
 
 No prior version and no stored data exist. The configuration, history and alert
