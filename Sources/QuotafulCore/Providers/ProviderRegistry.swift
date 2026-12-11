@@ -8,7 +8,7 @@ public enum ProviderRegistry {
         transport: any HTTPTransport = URLSessionTransport(),
         environment: CredentialEnvironment = .live,
         ollamaSessionKey: String? = nil,
-        ollamaStoredKeyProvider: @escaping @Sendable () -> String? = { OllamaKeychain.load() },
+        ollamaStoredKeyProvider: @escaping @Sendable () -> String? = { SecretsStore.ollamaKey() },
         clock: @escaping @Sendable () -> Date = { Date() }
     ) -> [any QuotaProviding] {
         config.providers

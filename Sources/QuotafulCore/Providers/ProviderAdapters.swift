@@ -471,7 +471,7 @@ public struct OllamaCloudProvider: QuotaProviding {
         transport: any HTTPTransport,
         environment: CredentialEnvironment = .live,
         sessionKey: String? = nil,
-        storedKeyProvider: @escaping @Sendable () -> String? = { OllamaKeychain.load() },
+        storedKeyProvider: @escaping @Sendable () -> String? = { SecretsStore.ollamaKey() },
         clock: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.config = config

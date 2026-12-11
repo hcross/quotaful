@@ -63,8 +63,9 @@ a metadata-only keychain query that skips authentication UI.
 
 ### Requirement: Cached credential access
 
-Credential reads SHALL be cached in memory: the Claude OAuth token for ten
-minutes, and the stored Ollama key for the application lifetime. A refresh
+Credential reads SHALL be cached in memory: the Claude OAuth token for one
+hour and mirrored on disk, and the stored Ollama key for the application
+lifetime. A refresh
 SHALL reuse the cache instead of reading the keychain again.
 
 #### Scenario: Repeated refreshes
@@ -74,14 +75,13 @@ SHALL reuse the cache instead of reading the keychain again.
 
 ### Requirement: Credential persistence without repeated prompts
 
-After a first successful read, Quotaful SHALL mirror the Claude token in its own
-login-keychain item and reuse it until it expires. The stored Ollama key SHALL
-be read silently from the login keychain; the application MUST NOT add its own
-per-launch authentication gate.
+After a first successful read, Quotaful SHALL mirror the Claude token in a
+`0600` file under Application Support and reuse it until it expires. The stored
+Ollama key SHALL live in the same file. The application MUST NOT use the
+keychain for its own secrets.
 
 Authentication prompts SHALL therefore occur only when macOS itself requires
-access to another tool's keychain item, typically once after an application
-update changes the ad-hoc signature.
+access to the Claude CLI's keychain item, at most once per token lifetime.
 
 #### Scenario: One prompt per token lifetime
 

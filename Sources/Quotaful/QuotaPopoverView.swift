@@ -5,7 +5,7 @@ import QuotafulCore
 
 struct QuotaPopoverView: View {
     @ObservedObject var store: AppStore
-    @Environment(\.openWindow) private var openWindow
+    var onOpenSettings: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -88,8 +88,7 @@ struct QuotaPopoverView: View {
             }
             Spacer()
             Button(L10n.t("config", store.language)) {
-                openWindow(id: "settings")
-                NSApp.activate(ignoringOtherApps: true)
+                onOpenSettings()
             }
             .buttonStyle(.borderless)
             Button(L10n.t("reload", store.language)) { store.reloadConfig() }

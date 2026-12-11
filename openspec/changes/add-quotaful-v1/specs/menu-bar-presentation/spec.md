@@ -18,7 +18,7 @@ running and SHALL stop only through its quit action.
 
 ### Requirement: Focus mode rendering
 
-In `focus` display mode, the status item SHALL render a single text label with the
+In `focus` display mode, the status item SHALL render a pie gauge followed by the
 rounded focus value for the selected display basis. When no fraction
 is known, it SHALL render the glyph alone.
 
@@ -44,8 +44,8 @@ slot, in configuration order.
   the selected display basis.
 - A window slot SHALL display that window's fraction for the selected display
   basis.
-- The status item SHALL render a single text label concatenating the slot values
-  separated by `·`, with `!` in place of a slot that has no known fraction.
+- The status item SHALL render one chip per slot, each with the provider mark,
+  a pie gauge and its percentage; a slot with no known fraction shows `!`.
 - A chip with no known fraction SHALL display an explicit unknown marker.
 - When no slot is configured, the status item SHALL render a single fallback
   glyph.
@@ -181,7 +181,7 @@ Alert thresholds SHALL remain expressed on the remaining fraction.
 
 ### Requirement: Colour coding
 
-In the popover, quota sectors and percentages SHALL be coloured from the remaining fraction,
+Quota sectors and percentages SHALL be coloured from the remaining fraction,
 whatever the display basis:
 
 - red at `10%` remaining or less;
@@ -205,7 +205,7 @@ whatever the display basis:
 
 ### Requirement: Pie representation
 
-In the popover, a quota SHALL be rendered as a circle with a grey background and a pie sector
+A quota SHALL be rendered as a circle with a grey background and a pie sector
 whose angle is the fraction for the selected display basis, starting at twelve
 o'clock and turning clockwise. The weekly window SHALL drive the sector.
 

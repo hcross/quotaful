@@ -63,11 +63,6 @@ final class SettingsModel: ObservableObject {
         refreshStatuses()
     }
 
-    func unlockOllamaKey() {
-        store.unlockOllamaKey()
-        refreshStatuses()
-    }
-
     /// Returns true when the configuration was written.
     func save() -> Bool {
         if let error = store.saveConfig(draft) {
@@ -239,10 +234,6 @@ struct SettingsView: View {
                     model.applyOllamaKey()
                 }
                 .disabled(model.ollamaKey.trimmingCharacters(in: .whitespaces).isEmpty)
-                Button(L10n.t("auth.unlock", language)) {
-                    model.unlockOllamaKey()
-                }
-                .disabled(!OllamaKeychain.exists())
                 Button(L10n.t("auth.clear", language)) {
                     model.clearOllamaKey()
                 }

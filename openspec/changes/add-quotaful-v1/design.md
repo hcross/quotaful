@@ -169,18 +169,17 @@ Anthropic's item on every launch.
 - Provider rebuilds never read the keychain; adapters ask lazily.
 - The stored Ollama key is read once per launch from the login keychain, with
   no additional app-level gate.
-- The Claude token is read once (macOS may prompt), then **mirrored** in
-  Quotaful's own login-keychain item and reused until it expires. A 401 clears
-  the mirror.
+- The Claude token is read once (macOS may prompt), then **mirrored** in a
+  `0600` file under Application Support and reused until it expires. A 401
+  clears the mirror.
 - Trade-off, recorded: this is the single exception to "never copied". Without
   it, macOS re-prompts for Anthropic's item on every launch. The mirror is
   protected by the login keychain and deleted with the token.
-- Keychain items are created with an access object that trusts any
-  application, so a re-signed update does not re-prompt. Trade-off, recorded:
-  any local process can read them while the login keychain is unlocked; they
-  remain encrypted at rest. Without it, each ad-hoc rebuild prompts twice.
-- Ad-hoc signing caveat: the very first read of a pre-existing item may prompt
-  once, then the item is migrated.
+- Quotaful no longer stores anything in the keychain itself: both its secrets
+  live in `credentials.json` with `0600` permissions. The only keychain access
+  left is reading the Claude CLI's item, once per token lifetime.
+- Trade-off, recorded: a `0600` file is readable by local processes running as
+  the user; it removes the re-signature prompt loop entirely.
 
 ## D11 — A settings window, not Finder
 
@@ -209,8 +208,9 @@ configuration file.
   or less, green in the remaining basis and blue in the used basis otherwise.
 - The extended card puts the service mark on the left and three groups on the
   right: weekly, 5-hour, others.
-- The menu bar itself is text-only: `MenuBarExtra` drops richer labels, so the
-  bar shows `5% · 72% · 100%` and keeps the pies for the popover.
+- The menu bar is an `NSStatusItem` whose image is rendered from SwiftUI with
+  `ImageRenderer`: `MenuBarExtra` drops composed labels, so the status item is
+  built in AppKit to keep the provider marks, pies and percentages together.
 
 ## D17 — Focus takes the most comfortable value
 

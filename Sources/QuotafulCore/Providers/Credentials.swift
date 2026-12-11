@@ -124,73 +124,6 @@ private final class CredentialCache {
     }
 }
 
-/// Quotaful's own copy of the Claude token, in the login keychain. Reading it
-/// does not touch Anthropic's item and does not prompt while the login keychain
-/// is unlocked. The copy expires with the token and is cleared on a 401.
-private enum ClaudeTokenStore {
-    static let service = "io.github.hcross.quotaful.claude"
-    static let account = "oauth-token"
-
-    struct Record: Codable {
-        let token: String
-        let expiresAt: Double
-    }
-
-    private static var migrated = false
-
-    static func load(now: Date) -> String? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-            kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,
-        ]
-        var item: CFTypeRef?
-        guard
-            SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-            let data = item as? Data,
-            let record = try? JSONDecoder().decode(Record.self, from: data),
-            record.expiresAt > now.timeIntervalSince1970
-        else { return nil }
-        if !migrated {
-            migrated = true
-            save(
-                token: record.token,
-                expiresAt: Date(timeIntervalSince1970: record.expiresAt)
-            )
-        }
-        return record.token
-    }
-
-    static func save(token: String, expiresAt: Date) {
-        clear()
-        let record = Record(token: token, expiresAt: expiresAt.timeIntervalSince1970)
-        guard let data = try? JSONEncoder().encode(record) else { return }
-        var attributes: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
-        ]
-        if let access = AnyApplicationAccess.make(label: "Quotaful Claude token") {
-            attributes[kSecAttrAccess as String] = access
-        }
-        SecItemAdd(attributes as CFDictionary, nil)
-    }
-
-    static func clear() {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        SecItemDelete(query as CFDictionary)
-    }
-}
-
 public struct CredentialError: Error, LocalizedError, Equatable, Sendable {
     public let message: String
 
@@ -214,7 +147,7 @@ public enum Credentials {
         }
         // Quotaful mirrors the token in its own keychain item so the user
         // authenticates once per token lifetime, not on every launch.
-        if environment.useMirrorStore, let persisted = ClaudeTokenStore.load(now: now) {
+        if environment.useMirrorStore, let persisted = SecretsStore.claudeToken(now: now) {
             CredentialCache.shared.set(cacheKey, value: persisted, ttl: 3_600, now: now)
             return persisted
         }
@@ -227,7 +160,7 @@ public enum Credentials {
             let resolved = try resolveClaudeToken(environment: environment, now: now)
             CredentialCache.shared.set(cacheKey, value: resolved.token, ttl: 3_600, now: now)
             if environment.useMirrorStore {
-                ClaudeTokenStore.save(token: resolved.token, expiresAt: resolved.expiresAt)
+                SecretsStore.saveClaudeToken(resolved.token, expiresAt: resolved.expiresAt)
             }
             return resolved.token
         } catch {
@@ -241,7 +174,7 @@ public enum Credentials {
     public static func clearClaudeTokenCache(environment: CredentialEnvironment) {
         CredentialCache.shared.clear("claude:" + environment.claudeCredentialsURL.path)
         if environment.useMirrorStore {
-            ClaudeTokenStore.clear()
+            SecretsStore.clearClaudeToken()
         }
     }
 
@@ -399,7 +332,7 @@ public enum Credentials {
     public static func ollamaAPIKey(
         environment: CredentialEnvironment,
         sessionKey: String? = nil,
-        storedKeyProvider: @Sendable () -> String? = { nil }
+        storedKeyProvider: @Sendable () -> String? = { SecretsStore.ollamaKey() }
     ) throws -> String {
         if let sessionKey, !sessionKey.trimmingCharacters(in: .whitespaces).isEmpty {
             return sessionKey
