@@ -136,8 +136,10 @@ credentials" to "no credential collection or storage".
     with a macOS Keychain fallback allowed later.
   - Google AI → `~/.gemini/oauth_creds.json` (`access_token`).
   - Ollama Cloud → `OLLAMA_API_KEY` from the environment.
-- A token is never copied, persisted, logged, displayed, or included in an
-  error, a notification or a history sample.
+- A token is never logged, displayed, or included in an error, a notification
+  or a history sample. The Claude token is copied into Quotaful's own
+  login-keychain item (see D18): the single, disclosed exception, required to
+  stop macOS re-prompting on every launch.
 - Endpoint hosts are fixed inside each adapter. No user-supplied base URL in
   v1: a configurable endpoint plus a bearer token is a token-exfiltration
   primitive.
@@ -157,17 +159,24 @@ at `~/.ollama/id_ed25519` signs cloud *model* requests but is rejected here:
   reverse-engineered primitive is debt.
 - The settings entry offers the API key page (`ollama.com/settings/keys`).
 
-## D18 — Credentials are cached and prompted once
+## D18 — Credentials persist, prompts stop
 
-The six prompts came from reading the keychain on every status render and every
-provider rebuild.
+Repeated prompts came from three places: status renders reading secrets,
+provider rebuilds reading the stored key, and the Claude token being read from
+Anthropic's item on every launch.
 
-- Status uses metadata-only queries with authentication UI skipped: no prompt.
-- The Claude token is cached in memory for ten minutes; refreshes reuse it.
-- The stored Ollama key is cached for the application lifetime and read behind
-  `LAContext.deviceOwnerAuthentication` (Touch ID, password fallback), at most
-  once per launch and only when session and environment keys are absent.
-- Provider rebuilds no longer read the keychain; the adapter asks lazily.
+- Status uses metadata-only queries with authentication UI skipped.
+- Provider rebuilds never read the keychain; adapters ask lazily.
+- The stored Ollama key is read once per launch from the login keychain, with
+  no additional app-level gate.
+- The Claude token is read once (macOS may prompt), then **mirrored** in
+  Quotaful's own login-keychain item and reused until it expires. A 401 clears
+  the mirror.
+- Trade-off, recorded: this is the single exception to "never copied". Without
+  it, macOS re-prompts for Anthropic's item on every launch. The mirror is
+  protected by the login keychain and deleted with the token.
+- Ad-hoc signing caveat: after an application update the signature changes and
+  macOS may prompt once more. A stable Developer ID signature removes that.
 
 ## D11 — A settings window, not Finder
 

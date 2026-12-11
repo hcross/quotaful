@@ -33,7 +33,8 @@
 - [x] 2.20 Refresh providers after a credential change without restarting
 - [x] 2.21 Make status queries metadata-only so opening settings never prompts
 - [x] 2.22 Cache the Claude token and the stored Ollama key in memory
-- [x] 2.23 Gate the stored Ollama key behind Touch ID with password fallback
+- [x] 2.23 Read the stored Ollama key silently from the login keychain
+- [x] 2.24 Mirror the Claude token in Quotaful's own keychain item
 
 ## 3. Provider adapters
 

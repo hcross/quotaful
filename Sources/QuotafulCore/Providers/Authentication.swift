@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
-import LocalAuthentication
 import Security
 
 public enum AuthenticationSource: String, Sendable, Equatable, CaseIterable {
@@ -120,11 +119,10 @@ public enum OllamaKeychain {
         return status == errSecSuccess || status == errSecInteractionNotAllowed
     }
 
-    /// Reads the stored key at most once per launch, behind Touch ID or the
-    /// password fallback. Returns nil when absent, cancelled or refused.
-    public static func load(
-        reason: String = "Quotaful reads your Ollama API key."
-    ) -> String? {
+    /// Reads the stored key once per launch from the login keychain. No extra
+    /// user-presence prompt: macOS already protects the item at rest, and the
+    /// user asked to authenticate at most once.
+    public static func load() -> String? {
         lock.lock()
         if loaded {
             let value = cached
@@ -134,29 +132,6 @@ public enum OllamaKeychain {
         lock.unlock()
 
         guard exists() else {
-            markLoaded(nil)
-            return nil
-        }
-
-        let context = LAContext()
-        context.localizedReason = reason
-        var policyError: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &policyError) else {
-            markLoaded(nil)
-            return nil
-        }
-
-        let finished = DispatchSemaphore(value: 0)
-        var granted = false
-        context.evaluatePolicy(
-            .deviceOwnerAuthentication,
-            localizedReason: reason
-        ) { success, _ in
-            granted = success
-            finished.signal()
-        }
-        _ = finished.wait(timeout: .now() + 60)
-        guard granted else {
             markLoaded(nil)
             return nil
         }

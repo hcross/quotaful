@@ -15,19 +15,24 @@ public struct CredentialEnvironment: Sendable {
     public var keychainExists: @Sendable (String) -> Bool
     /// Whether a CLI binary resolves on the user's login shell.
     public var cliExists: @Sendable (String) -> Bool
+    /// Whether Quotaful may mirror the Claude token in its own keychain item.
+    /// Off by default so a test environment never touches the real keychain.
+    public var useMirrorStore: Bool
 
     public init(
         homeDirectory: URL,
         environment: [String: String],
         keychainReader: @escaping @Sendable (String) -> Data? = { _ in nil },
         keychainExists: @escaping @Sendable (String) -> Bool = { _ in false },
-        cliExists: @escaping @Sendable (String) -> Bool = { _ in false }
+        cliExists: @escaping @Sendable (String) -> Bool = { _ in false },
+        useMirrorStore: Bool = false
     ) {
         self.homeDirectory = homeDirectory
         self.environment = environment
         self.keychainReader = keychainReader
         self.keychainExists = keychainExists
         self.cliExists = cliExists
+        self.useMirrorStore = useMirrorStore
     }
 
     public static var live: CredentialEnvironment {
@@ -42,7 +47,8 @@ public struct CredentialEnvironment: Sendable {
             },
             cliExists: { binary in
                 LocalCLI.resolve(binary) != nil
-            }
+            },
+            useMirrorStore: true
         )
     }
 
@@ -105,10 +111,71 @@ private final class CredentialCache {
         lock.unlock()
     }
 
+    func clear(_ key: String) {
+        lock.lock()
+        values.removeValue(forKey: key)
+        lock.unlock()
+    }
+
     func set(_ key: String, value: String, ttl: TimeInterval, now: Date) {
         lock.lock()
         defer { lock.unlock() }
         values[key] = (value, now.addingTimeInterval(ttl))
+    }
+}
+
+/// Quotaful's own copy of the Claude token, in the login keychain. Reading it
+/// does not touch Anthropic's item and does not prompt while the login keychain
+/// is unlocked. The copy expires with the token and is cleared on a 401.
+private enum ClaudeTokenStore {
+    static let service = "io.github.hcross.quotaful.claude"
+    static let account = "oauth-token"
+
+    struct Record: Codable {
+        let token: String
+        let expiresAt: Double
+    }
+
+    static func load(now: Date) -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+            kSecUseAuthenticationUI as String: kSecUseAuthenticationUISkip,
+        ]
+        var item: CFTypeRef?
+        guard
+            SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+            let data = item as? Data,
+            let record = try? JSONDecoder().decode(Record.self, from: data),
+            record.expiresAt > now.timeIntervalSince1970
+        else { return nil }
+        return record.token
+    }
+
+    static func save(token: String, expiresAt: Date) {
+        clear()
+        let record = Record(token: token, expiresAt: expiresAt.timeIntervalSince1970)
+        guard let data = try? JSONEncoder().encode(record) else { return }
+        let attributes: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlocked,
+        ]
+        SecItemAdd(attributes as CFDictionary, nil)
+    }
+
+    static func clear() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+        SecItemDelete(query as CFDictionary)
     }
 }
 
@@ -133,32 +200,47 @@ public enum Credentials {
         if let cached = CredentialCache.shared.get(cacheKey, now: now) {
             return cached
         }
+        // Quotaful mirrors the token in its own keychain item so the user
+        // authenticates once per token lifetime, not on every launch.
+        if environment.useMirrorStore, let persisted = ClaudeTokenStore.load(now: now) {
+            CredentialCache.shared.set(cacheKey, value: persisted, ttl: 3_600, now: now)
+            return persisted
+        }
         if CredentialCache.shared.isBlocked(cacheKey, now: now) {
             throw CredentialError(
                 "Claude credential unavailable after a refused prompt. Run `claude` or retry in a few minutes."
             )
         }
         do {
-            let token = try resolveClaudeToken(environment: environment, now: now)
-            CredentialCache.shared.set(cacheKey, value: token, ttl: 3_600, now: now)
-            return token
+            let resolved = try resolveClaudeToken(environment: environment, now: now)
+            CredentialCache.shared.set(cacheKey, value: resolved.token, ttl: 3_600, now: now)
+            if environment.useMirrorStore {
+                ClaudeTokenStore.save(token: resolved.token, expiresAt: resolved.expiresAt)
+            }
+            return resolved.token
         } catch {
             CredentialCache.shared.block(cacheKey, until: now.addingTimeInterval(300))
             throw error
         }
     }
 
+    /// Called when the provider rejects the token, so the next attempt reads
+    /// the fresh one from the CLI.
+    public static func clearClaudeTokenCache(environment: CredentialEnvironment) {
+        CredentialCache.shared.clear("claude:" + environment.claudeCredentialsURL.path)
+        if environment.useMirrorStore {
+            ClaudeTokenStore.clear()
+        }
+    }
+
     private static func resolveClaudeToken(
         environment: CredentialEnvironment,
         now: Date
-    ) throws -> String {
+    ) throws -> (token: String, expiresAt: Date) {
         let url = environment.claudeCredentialsURL
         if let data = try? Data(contentsOf: url) {
             return try parseClaude(data: data, source: displayPath(url), now: now)
         }
-        // Claude Code stores the same OAuth payload in the login keychain on
-        // some installs. Read it in place, with a timeout so a locked keychain
-        // cannot block the refresh cycle.
         if let data = environment.keychainReader("Claude Code-credentials") {
             return try parseClaude(
                 data: data,
@@ -172,7 +254,11 @@ public enum Credentials {
         )
     }
 
-    private static func parseClaude(data: Data, source: String, now: Date) throws -> String {
+    private static func parseClaude(
+        data: Data,
+        source: String,
+        now: Date
+    ) throws -> (token: String, expiresAt: Date) {
         struct File: Decodable {
             struct OAuth: Decodable {
                 let accessToken: String
@@ -196,8 +282,9 @@ public enum Credentials {
                     "The Claude OAuth token has expired. Run `claude` to refresh it."
                 )
             }
+            return (oauth.accessToken, expiry)
         }
-        return oauth.accessToken
+        return (oauth.accessToken, now.addingTimeInterval(3_600))
     }
 
     /// Metadata-only query with UI skipped: never prompts, never reads the secret.

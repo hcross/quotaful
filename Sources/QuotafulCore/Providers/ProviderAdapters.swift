@@ -128,6 +128,7 @@ public struct ClaudeTeamsProvider: QuotaProviding {
         guard (200..<300).contains(response.status) else {
             switch response.status {
             case 401, 403:
+                Credentials.clearClaudeTokenCache(environment: environment)
                 return unavailable(
                     "Claude rejected the ambient token. Run `claude` to sign in.",
                     at: now

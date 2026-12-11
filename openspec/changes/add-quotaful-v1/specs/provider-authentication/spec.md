@@ -72,22 +72,31 @@ SHALL reuse the cache instead of reading the keychain again.
 - **WHEN** three refreshes happen within ten minutes
 - **THEN** the Claude token is read from the keychain once
 
-### Requirement: User presence for the stored key
+### Requirement: Credential persistence without repeated prompts
 
-Reading the stored Ollama key SHALL require user presence: Touch ID when
-available, otherwise the account password. The prompt SHALL occur at most once
-per launch and only when the stored key is actually needed, since the session
-and environment keys take precedence.
+After a first successful read, Quotaful SHALL mirror the Claude token in its own
+login-keychain item and reuse it until it expires. The stored Ollama key SHALL
+be read silently from the login keychain; the application MUST NOT add its own
+per-launch authentication gate.
 
-#### Scenario: Touch ID once
+Authentication prompts SHALL therefore occur only when macOS itself requires
+access to another tool's keychain item, typically once after an application
+update changes the ad-hoc signature.
 
-- **WHEN** the stored key is used for the first time in a session
-- **THEN** macOS asks for Touch ID or the password, and later refreshes use the in-memory value
+#### Scenario: One prompt per token lifetime
 
-#### Scenario: Session key avoids the prompt
+- **WHEN** the Claude token is read for the first time
+- **THEN** macOS may ask once, and later launches read the mirrored copy without prompting
 
-- **WHEN** a session key is present
-- **THEN** no user-presence prompt is shown
+#### Scenario: Ollama key read silently
+
+- **WHEN** a stored Ollama key exists and the login keychain is unlocked
+- **THEN** it is read without an additional password or Touch ID prompt
+
+#### Scenario: Rejected token
+
+- **WHEN** the usage endpoint answers `401`
+- **THEN** the mirrored token is cleared and the next read takes the fresh one
 
 ### Requirement: API key handling
 
