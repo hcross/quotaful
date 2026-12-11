@@ -2,13 +2,19 @@
 import SwiftUI
 import QuotafulCore
 
-/// The content rendered into the status item image. Full SwiftUI composition is
-/// allowed here because it becomes a bitmap, not a MenuBarExtra label.
+/// The content rendered into the status item image. The foreground colour is
+/// explicit because a rendered bitmap does not adapt on its own.
 struct MenuBarContent: View {
     @ObservedObject var store: AppStore
+    let dark: Bool
+
+    private var foreground: Color { dark ? .white : .black }
+    private var iconSide: CGFloat { 18 }
+    private var pieSide: CGFloat { 18 }
+    private var fontSize: CGFloat { 14 }
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             switch store.config.displayMode {
             case .focus:
                 QuotaPie(
@@ -19,17 +25,18 @@ struct MenuBarContent: View {
                         basis: store.config.displayBasis
                     ),
                     innerColour: .secondary,
-                    size: 15
+                    size: pieSide
                 )
                 Text(verbatim: store.focusFraction.map(L10n.compactPercent) ?? "—")
-                    .font(.system(size: 12))
+                    .font(.system(size: fontSize, weight: .medium))
                     .monospacedDigit()
+                    .foregroundColor(foreground)
             case .multi:
                 multiChips
             }
         }
-        .padding(.horizontal, 6)
-        .frame(height: 22)
+        .padding(.horizontal, 9)
+        .frame(height: 30)
     }
 
     @ViewBuilder
@@ -41,19 +48,12 @@ struct MenuBarContent: View {
                 innerFraction: nil,
                 colour: .secondary,
                 innerColour: .secondary,
-                size: 14
+                size: pieSide
             )
         } else {
             ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                HStack(spacing: 3) {
-                    if let kind = chip.kind,
-                       let icon = BrandIcon.forKind(kind),
-                       let image = icon.image(template: false) {
-                        Image(nsImage: image)
-                            .resizable()
-                            .interpolation(.high)
-                            .frame(width: 12, height: 12)
-                    }
+                HStack(spacing: 4) {
+                    brandMark(chip.kind)
                     QuotaPie(
                         fraction: chip.fraction,
                         innerFraction: nil,
@@ -62,13 +62,28 @@ struct MenuBarContent: View {
                             basis: store.config.displayBasis
                         ),
                         innerColour: .secondary,
-                        size: 12
+                        size: pieSide
                     )
                     Text(verbatim: chip.fraction.map(L10n.compactPercent) ?? "!")
-                        .font(.system(size: 12))
+                        .font(.system(size: fontSize, weight: .medium))
                         .monospacedDigit()
+                        .foregroundColor(chip.fraction == nil ? .orange : foreground)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func brandMark(_ kind: ProviderKind?) -> some View {
+        if let kind,
+           let icon = BrandIcon.forKind(kind),
+           let image = icon.image(template: true) {
+            Image(nsImage: image)
+                .renderingMode(.template)
+                .resizable()
+                .interpolation(.high)
+                .frame(width: iconSide, height: iconSide)
+                .foregroundColor(foreground)
         }
     }
 

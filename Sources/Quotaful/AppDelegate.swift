@@ -40,17 +40,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
+        DistributedNotificationCenter.default.addObserver(
+            forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.renderLabel() }
+        }
+
         renderLabel()
     }
 
     // MARK: - Status item
 
     private func renderLabel() {
-        let scheme: ColorScheme = isDark ? .dark : .light
-        let renderer = ImageRenderer(
-            content: MenuBarContent(store: store)
-                .environment(\.colorScheme, scheme)
-        )
+        let renderer = ImageRenderer(content: MenuBarContent(store: store, dark: isDark))
         renderer.scale = 2
         guard let image = renderer.nsImage else { return }
         image.isTemplate = false
@@ -58,7 +62,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private var isDark: Bool {
-        NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        let appearance = statusItem.button?.effectiveAppearance
+            ?? NSApp.effectiveAppearance
+        return appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
     }
 
     @objc private func togglePopover() {
