@@ -61,8 +61,7 @@ struct QuotaPopoverView: View {
                     ProviderCardView(
                         state: state,
                         language: store.language,
-                        basis: store.config.displayBasis,
-                        showInner: store.config.innerGauge
+                        basis: store.config.displayBasis
                     )
                 }
             }

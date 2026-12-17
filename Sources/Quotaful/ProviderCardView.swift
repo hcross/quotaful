@@ -2,11 +2,13 @@
 import SwiftUI
 import QuotafulCore
 
+/// One provider in the popover: the mark and name on top, then two columns,
+/// "Weekly / 5 h" and "Other limits". The gauge lives in the menu bar item,
+/// so the card carries no pie.
 struct ProviderCardView: View {
     let state: ProviderState
     let language: Language
     let basis: DisplayBasis
-    let showInner: Bool
 
     private var windows: [QuotaWindow] { state.windows }
 
@@ -16,10 +18,32 @@ struct ProviderCardView: View {
     /// The weekly window when present, otherwise the first reported window.
     private var primary: QuotaWindow? { weekly ?? windows.first }
 
-    private var others: [QuotaWindow] { state.otherWindows }
+    /// Everything that is neither the primary window nor the 5-hour window.
+    private var others: [QuotaWindow] {
+        state.otherWindows.filter { $0 != primary }
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
+            header
+            HStack(alignment: .top, spacing: 14) {
+                mainColumn
+                    .frame(width: 118, alignment: .leading)
+                othersColumn
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(accessibilityText))
+    }
+
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 10) {
             ProviderMark(
                 kind: state.kind,
                 symbol: state.symbol,
@@ -30,6 +54,7 @@ struct ProviderCardView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(state.displayName)
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
 
                 if let failure = state.failure {
                     Text(failure)
@@ -50,110 +75,102 @@ struct ProviderCardView: View {
                     .foregroundStyle(.orange)
                 }
             }
-
-            Spacer(minLength: 8)
-
-            weeklyGroup
-            fiveHourGroup
-            othersGroup
+            Spacer(minLength: 0)
         }
-        .padding(10)
-        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(accessibilityText))
     }
 
-    // MARK: - Groups
+    // MARK: - Columns
 
-    private var weeklyGroup: some View {
-        VStack(spacing: 3) {
-            Text(L10n.t("group.weekly", language))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+    private var mainColumn: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            columnTitle("group.main")
 
-            if let window = primary, window.unit == "%" {
-                QuotaPie(
-                    fraction: window.fraction(for: basis),
-                    innerFraction: showInner ? fiveHour?.fraction(for: basis) : nil,
-                    colour: QuotaPalette.color(
-                        remaining: window.knownFraction(),
-                        basis: basis
-                    ),
-                    innerColour: QuotaPalette.color(
-                        remaining: fiveHour?.knownFraction(),
-                        basis: basis
-                    ),
-                    rims: others.prefix(2).compactMap { $0.fraction(for: basis) },
-                    size: 34
-                )
-                Text(verbatim: percent(window))
-                    .font(.caption.monospacedDigit())
-            } else if let window = primary {
-                Text(verbatim: amountText(window))
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("—")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(width: 56)
-    }
-
-    private var fiveHourGroup: some View {
-        VStack(spacing: 3) {
-            Text(L10n.t("group.fiveHour", language))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-
-            if let window = fiveHour {
-                Text(verbatim: percent(window))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(
-                        QuotaPalette.color(
-                            remaining: window.knownFraction(),
-                            basis: basis
-                        )
+            if let window = primary {
+                if window.unit == "%" {
+                    valueRow(
+                        label: weekly == nil
+                            ? window.label
+                            : L10n.t("group.weekly", language),
+                        window: window
                     )
+                } else {
+                    HStack {
+                        Text(window.label)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(verbatim: amountText(window))
+                            .font(.caption.monospacedDigit())
+                    }
+                }
             } else {
-                Text("—")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                valueRow(label: L10n.t("group.weekly", language), window: nil)
             }
+
+            valueRow(label: L10n.t("group.fiveHour", language), window: fiveHour)
         }
-        .frame(width: 44)
     }
 
-    private var othersGroup: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(L10n.t("group.others", language))
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+    private var othersColumn: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            columnTitle("group.others")
 
             if others.isEmpty {
                 Text("—")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(Array(others.prefix(2).enumerated()), id: \.offset) { index, window in
-                    HStack(spacing: 3) {
+                ForEach(Array(others.enumerated()), id: \.offset) { index, window in
+                    HStack(spacing: 5) {
+                        // Only the first two windows are drawn as rims on the
+                        // menu bar gauge; the dot ties the line to its rim.
                         Circle()
-                            .fill(QuotaPalette.rim(index))
-                            .frame(width: 5, height: 5)
+                            .fill(index < 2 ? QuotaPalette.rim(index) : Color.clear)
+                            .frame(width: 6, height: 6)
                         Text(window.label)
-                            .font(.caption2)
+                            .font(.caption)
                             .lineLimit(1)
-                            .truncationMode(.middle)
-                        Spacer(minLength: 2)
+                            .truncationMode(.tail)
+                        Spacer(minLength: 4)
                         Text(verbatim: percent(window))
-                            .font(.caption2.monospacedDigit())
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(colour(for: window))
                     }
                     .help("\(window.label) — \(percent(window))")
                 }
             }
         }
-        .frame(width: 54, alignment: .leading)
+    }
+
+    // MARK: - Building blocks
+
+    private func columnTitle(_ key: String) -> some View {
+        Text(L10n.t(key, language))
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+    }
+
+    private func valueRow(label: String, window: QuotaWindow?) -> some View {
+        HStack {
+            Text(label)
+                .font(.caption)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            if let window {
+                Text(verbatim: percent(window))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(colour(for: window))
+            } else {
+                Text("—")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func colour(for window: QuotaWindow) -> Color {
+        QuotaPalette.color(remaining: window.knownFraction(), basis: basis)
     }
 
     // MARK: - Formatting
