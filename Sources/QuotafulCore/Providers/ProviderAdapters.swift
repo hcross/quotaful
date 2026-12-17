@@ -594,8 +594,10 @@ public struct OllamaCloudProvider: QuotaProviding {
         if let session = included.session, let remaining = session.remaining_percent {
             windows.append(
                 QuotaWindow(
-                    id: "session",
-                    label: "Session",
+                    // Ollama's "session" is its 5-hour allowance; the shared
+                    // id lets the UI file it under the 5 h column.
+                    id: "5h",
+                    label: "5-hour window",
                     used: 100 - min(100, max(0, remaining)),
                     limit: 100,
                     unit: "%",

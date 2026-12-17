@@ -272,6 +272,18 @@ func runProviderChecks() async {
         let snapshot = await provider.snapshot()
         checkEqual(snapshot.windows.count, 2, "ollama legacy produces two windows")
         checkEqual(snapshot.windows[0].used, 12, "ollama session used")
+        checkEqual(snapshot.windows[0].id, "5h", "ollama session is filed as the 5-hour window")
+        let ollamaState = ProviderState(
+            providerID: snapshot.id,
+            kind: .ollamaCloud,
+            displayName: snapshot.displayName,
+            symbol: snapshot.symbol,
+            snapshot: snapshot,
+            failure: nil,
+            isStale: false
+        )
+        checkEqual(ollamaState.fiveHourWindow?.used, 12, "ollama 5 h is picked up by the UI grouping")
+        checkEqual(ollamaState.otherWindows.count, 0, "ollama session no longer lands in other limits")
         checkEqual(snapshot.windows[1].used, 55, "ollama weekly used")
         let requests = await transport.requests()
         checkEqual(
